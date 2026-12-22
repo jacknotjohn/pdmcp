@@ -169,14 +169,20 @@ test('agent sets up via MCP, stakeholders vote in browsers, ranking is recovered
   await Promise.all([ana.close(), raj.close(), kim.close()]);
 });
 
-test('landing page routes to the agent setup, the repository and the manual creator', async ({ page }) => {
+test('landing page offers three equal options with their tradeoffs', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('link', { name: /Set up via the prioritization agent/ })).toHaveAttribute('href', '/connect');
-  await expect(page.getByRole('link', { name: /Do it yourself/ })).toHaveAttribute('href', /github\.com/);
-  await page.getByRole('link', { name: /Set up via the prioritization agent/ }).click();
+  const cards = page.locator('.choice');
+  await expect(cards).toHaveCount(3);
+  for (const label of ['Setup', 'Your effort', 'Your data', 'You need', 'Best for']) {
+    await expect(page.locator('dt', { hasText: label })).toHaveCount(3);
+  }
+  await expect(page.getByRole('link', { name: 'Connect your agent' })).toHaveAttribute('href', '/connect');
+  await expect(page.getByRole('link', { name: 'Create a session' })).toHaveAttribute('href', '/create');
+  await expect(page.getByRole('link', { name: 'Go to GitHub' })).toHaveAttribute('href', /github\.com/);
+  await page.getByRole('link', { name: 'Connect your agent' }).click();
   await expect(page.getByText(/claude mcp add --transport http prioritization http:\/\/127\.0\.0\.1:\d+\/mcp/)).toBeVisible();
   await page.goto('/');
-  await page.getByRole('link', { name: 'or create a session by hand' }).click();
+  await page.getByRole('link', { name: 'Create a session' }).click();
   await expect(page.getByRole('heading', { name: 'Create a session by hand' })).toBeVisible();
 });
 

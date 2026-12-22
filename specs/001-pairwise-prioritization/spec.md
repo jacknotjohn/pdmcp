@@ -99,11 +99,12 @@ the export, and confirm the ranking matches and the export is complete.
 
 ### User Story 4 - Landing page routes visitors (Priority: P2)
 
-A visitor arrives at the site and sees two choices: "Set up via the prioritization agent", which
-opens a Connect-your-agent page (service address for agent tools, one-line configuration snippets
-for common agent clients, and a copy-paste starter prompt), and "Do it yourself", which goes
-straight to the public source repository. A small secondary link offers "or create a session by
-hand".
+A visitor arrives at the site and sees three equal choices, each listing the same tradeoffs
+(setup time, effort, where the data is hosted and for how long, what they need, and who it suits)
+so they can pick the one that fits: "Set up via the prioritization agent", which opens a
+Connect-your-agent page (service address for agent tools, one-line configuration snippets for
+common agent clients, and a copy-paste starter prompt); "Create a session by hand", which opens the
+creator UI; and "Do it yourself", which goes straight to the public source repository.
 
 **Why this priority**: It is the front door, but the core loop works without it.
 
@@ -121,7 +122,7 @@ hand".
 
 ### User Story 5 - PM sets up and runs a session by hand (Priority: P2)
 
-A PM without an agent clicks "create a session by hand", pastes a feature list into a box, sees
+A PM without an agent chooses "Create a session by hand", pastes a feature list into a box, sees
 the same preview and warnings, sets the title, groups and target, publishes, copies links, watches
 participation, adds or removes items, closes the session, and views or downloads the results.
 
@@ -254,10 +255,11 @@ purged 30 days after closing.
 
 **Site & repository**
 
-- **FR-029**: The landing page MUST offer "Set up via the prioritization agent" (to a
-  Connect-your-agent page with connection details, configuration snippets for common agent clients
-  and a starter prompt) and "Do it yourself" (to the public repository), plus a secondary "create a
-  session by hand" link.
+- **FR-029**: The landing page MUST offer three equal options: "Set up via the prioritization
+  agent" (to a Connect-your-agent page with connection details, configuration snippets for common
+  agent clients and a starter prompt), "Create a session by hand" (to the creator UI) and "Do it
+  yourself" (to the public repository). Each option MUST state the same tradeoffs: setup time,
+  the visitor's effort, where data is hosted and for how long, what they need, and who it suits.
 - **FR-030**: The creator UI MUST cover import with warnings, settings, publishing, copying links,
   participation, adding and removing items, closing, and viewing and exporting results, and MUST
   NOT offer anything the machine interface cannot do.

@@ -19,19 +19,47 @@
       <p class="lead">Stakeholders across your team pick the more important of two features, over and over. Their choices become a stack ranking with confidence bands, broken down by team, plus the reasons they gave.</p>
     </section>
 
-    <section class="choices" aria-label="Get started">
-      <a class="choice primary-choice" href="/connect">
+    <section class="choices three" aria-label="Three ways to get started">
+      <article class="choice">
         <h2>Set up via the prioritization agent</h2>
-        <p class="muted">Connect your own AI agent (Claude, or any MCP client). Hand it your PRD, spreadsheet or list; it builds the cards, checks them with you, and shares the links.</p>
-        <div class="go">Connect your agent →</div>
-      </a>
-      <a class="choice" id="diy" href="https://github.com/jacknotjohn/ProductPrioritization" rel="noopener">
+        <p class="muted">Your own AI agent turns your PRD, spreadsheet or notes into cards, checks them with you, and shares the links.</p>
+        <dl class="tradeoffs">
+          <div><dt>Setup</dt><dd>About 2 minutes, plus a one-time step to connect your agent</dd></div>
+          <div><dt>Your effort</dt><dd>Lowest: the agent writes and tidies the cards, then summarizes the results</dd></div>
+          <div><dt>Your data</dt><dd>Hosted on this service while voting runs. Your agent saves the export to your records; it's deleted here 30 days after you close</dd></div>
+          <div><dt>You need</dt><dd>An agent that supports MCP (Claude, Claude Code, others)</dd></div>
+          <div><dt>Best for</dt><dd>Messy source material and running sessions often</dd></div>
+        </dl>
+        <a class="btn primary choice-cta" href="/connect">Connect your agent</a>
+      </article>
+
+      <article class="choice">
+        <h2>Create a session by hand</h2>
+        <p class="muted">Paste your list in the browser, review the cards and warnings, and publish. No agent needed.</p>
+        <dl class="tradeoffs">
+          <div><dt>Setup</dt><dd>About 5 minutes</dd></div>
+          <div><dt>Your effort</dt><dd>Medium: you write the cards and read the results yourself</dd></div>
+          <div><dt>Your data</dt><dd>Hosted on this service while voting runs. You download the export; it's deleted here 30 days after you close</dd></div>
+          <div><dt>You need</dt><dd>Just a browser</dd></div>
+          <div><dt>Best for</dt><dd>A short, already-clean list, or trying it out</dd></div>
+        </dl>
+        <a class="btn primary choice-cta" href="/create">Create a session</a>
+      </article>
+
+      <article class="choice">
         <h2>Do it yourself</h2>
-        <p class="muted">It is open source (MIT). Run your own copy with one Docker command, or build on it. The repository includes instructions for your coding agent.</p>
-        <div class="go">Go to the GitHub repository →</div>
-      </a>
+        <p class="muted">Run your own copy from the open-source code (MIT), and change it however you like.</p>
+        <dl class="tradeoffs">
+          <div><dt>Setup</dt><dd>About 15 minutes with Docker or Node, plus hosting if others need to reach it</dd></div>
+          <div><dt>Your effort</dt><dd>Highest: you run and maintain a small server</dd></div>
+          <div><dt>Your data</dt><dd>Stays entirely on your own infrastructure; it never touches this service</dd></div>
+          <div><dt>You need</dt><dd>Someone comfortable running a web service. The repo includes instructions for your coding agent</dd></div>
+          <div><dt>Best for</dt><dd>Sensitive roadmaps, company data policies, or customizing</dd></div>
+        </dl>
+        <a class="btn primary choice-cta" id="diy" href="https://github.com/jacknotjohn/ProductPrioritization" rel="noopener">Go to GitHub</a>
+      </article>
     </section>
-    <p class="center"><a href="/create">or create a session by hand</a></p>
+    <p class="center small muted">Every option uses the same tool: no accounts for anyone, stakeholders vote from any device, and results come as a ranking with confidence bands plus a breakdown by team.</p>
 
     <section class="steps" aria-label="How it works">
       <div class="step"><strong>1. Cards</strong><br /><span class="muted small">Your features become short cards. Duplicates and vague cards are flagged before anyone votes.</span></div>

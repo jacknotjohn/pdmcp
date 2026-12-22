@@ -140,21 +140,30 @@ textarea { min-height: 120px; resize: vertical; }
 .hero p.lead { font-size: 1.15rem; color: var(--muted); max-width: 46ch; }
 .choices { display: grid; gap: 16px; margin: 28px 0 12px; }
 @media (min-width: 720px) { .choices { grid-template-columns: 1fr 1fr; } }
+.choices.three { align-items: stretch; }
+@media (min-width: 900px) { .choices.three { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 720px) and (max-width: 899px) { .choices.three { grid-template-columns: 1fr; } }
+/* Each card spans 8 rows (title, intro, 5 tradeoffs, button) of a shared subgrid,
+   so the same tradeoff lines up across the three cards on wide screens. */
 .choice {
-  display: block;
-  text-decoration: none;
-  color: inherit;
+  display: grid;
+  grid-row: span 8;
+  grid-template-rows: subgrid;
+  row-gap: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 22px;
   box-shadow: var(--shadow);
-  transition: transform 0.12s ease, border-color 0.12s ease;
 }
-.choice:hover { transform: translateY(-2px); border-color: var(--accent); }
 .choice h2 { margin-bottom: 6px; }
-.choice .go { margin-top: 14px; font-weight: 700; color: var(--accent); }
-.choice.primary-choice { border-color: var(--accent); }
+.choice > p { margin: 0 0 12px; }
+.tradeoffs { display: contents; }
+.tradeoffs > div { padding: 8px 0; border-top: 1px solid var(--border); }
+.tradeoffs > div:last-child { padding-bottom: 18px; }
+.tradeoffs dt { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.tradeoffs dd { margin: 2px 0 0; font-size: 0.925rem; }
+.choice-cta { justify-content: center; align-self: end; }
 .steps { display: grid; gap: 12px; margin-top: 36px; counter-reset: step; }
 @media (min-width: 720px) { .steps { grid-template-columns: repeat(3, 1fr); } }
 .step { padding: 14px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 10px 10px 0; }
