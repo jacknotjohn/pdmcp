@@ -96,6 +96,17 @@ description: "Tasks for 001-pairwise-prioritization"
 - [X] T047 [P] `tests/fixtures/sample-prd.md` and `docs/smoke-test.md` (manual live-agent smoke test procedure and log)
 - [X] T048 Run the quickstart validation: npm test, npm run e2e, docker build if available, and a manual browser check with screenshots (done locally except docker build: Docker is not installed here, so the image build and health check run in CI)
 
+## Phase 10: Fixes from the first live-agent run (2026-12-22)
+
+- [X] T049 [P] `current_setup` in session and validate responses; suggested questions only for undecided settings; `groups_chosen` / `deadline_chosen` so `groups: []` and `deadline: null` count as decisions (FR-033, FR-034) in `src/services/sessions.js`, `src/domain/warnings.js`; test in `tests/integration/setup.test.js`
+- [X] T050 [P] Exact ties share a rank with `tied: true`; shown as "2=" in the admin page, voting results, Markdown, PDF; `tied` column at the end of the CSV (FR-035) in `src/exercises/pairwise/index.js`; test in `tests/integration/results.test.js`
+- [X] T051 [P] Target described as a suggested minimum in `current_setup`, MCP tool and OpenAPI descriptions, exports (FR-036)
+- [X] T052 Complete Markdown report: session details, participation, comparisons per card, card descriptions and links (FR-026) in `src/exercises/pairwise/index.js`
+- [X] T053 PDF report with charts (ranking bands, group heatmap with biggest disagreements, participation bars) and full text, via pdfkit (FR-026) in `src/exercises/pairwise/pdf.js`; `exportPdf` added to the exercise interface and contract test; admin page button
+- [X] T054 Download links: `POST /admin/export/link`, `GET /downloads/{token}` (15 minutes, in memory, dead once the session is deleted); `export_session` returns a link by default, `delivery: "inline"` for the old behavior (FR-026a) in `src/services/results.js`, `src/api/routes.js`, `src/api/openapi.js`, `src/mcp/server.js`; tests in `tests/integration/results.test.js` and the e2e agent loop
+- [X] T055 Pairing review: tested uncertainty-aware variants against the current rule in simulation; kept the current rule (research R2b)
+- [X] T056 Log the live-agent run in `docs/smoke-test.md`
+
 ## Dependencies
 
 Setup → Foundational → US1 → US2 → US3 (US3 needs votes from US2). US4 and US5 depend only on the

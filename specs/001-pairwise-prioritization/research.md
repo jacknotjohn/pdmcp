@@ -32,6 +32,22 @@
 - **Alternatives**: random pairs (wastes votes); Swiss-style tournament rounds (awkward for
   asynchronous voters); active learning by expected information gain (more complex, marginal gain).
 
+## R2b. Pairing review after the first live run (2026-12-22)
+
+- **Question**: in a one-voter, 7-card session the top card (3–0) got 3 comparisons while others
+  got 5–6, leaving #1 with the widest band. Should pairing also weigh how uncertain each rating is?
+- **Tested** (400 simulated sessions per scenario, voters 85–90% consistent): (a) replace the
+  uncertainty term with the chance the current order is wrong given both ratings' standard errors;
+  (b) multiply the current term by 1 + SE of the higher-ranked item; (c) add that SE as a bonus
+  near the top. Scenarios: 10 cards × 3 voters (SC-003), 7 × 1 at 11 and 16 votes, 20 × 5, 30 × 8.
+- **Result**: (a) was worse everywhere (#1 correct 95% → 92% on SC-003). (b) and (c) narrowed the
+  #1 band by 3–12% but did not find the true #1 more often, and lowered top-3 accuracy for a single
+  voter (66% → 53–60%).
+- **Decision**: keep R2 unchanged. The behaviour seen is the scheduler moving on from a card whose
+  record is already clearly better; with one voter each card can be compared at most N−1 times, so
+  a wide band at the top is a property of the data, not the pairing. The number of votes asked of
+  each person is unaffected either way.
+
 ## R3. Token handling
 
 - **Decision**: 32 random bytes encoded base64url (256 bits). Only the SHA-256 hash is stored.

@@ -43,7 +43,9 @@ export const ROUTES = [
   ['post', '/admin/close'],
   ['get', '/admin/results'],
   ['get', '/admin/export'],
+  ['post', '/admin/export/link'],
   ['post', '/admin/export/confirm'],
+  ['get', '/downloads/{token}'],
   ['get', '/join'],
   ['post', '/join'],
   ['get', '/me'],
@@ -89,14 +91,22 @@ export function apiRouter(services, config) {
     res.json({ status: s.status, closed_at: s.closed_at, purge_at: s.purge_at, results: services.results.results(s) });
   });
   r.get('/admin/results', auth.admin, (req, res) => res.json(services.results.results(req.session)));
-  r.get('/admin/export', auth.admin, (req, res) => {
-    const format = req.query.format || 'json';
-    if (!['json', 'markdown', 'csv'].includes(format)) throw new ApiError('INVALID_INPUT', '"format" must be json, markdown or csv.');
-    const out = services.results.export(req.session, format);
-    const ext = { json: 'json', markdown: 'md', csv: 'csv' }[format];
-    res.set('Content-Disposition', `attachment; filename="prioritization-${req.session.id}.${ext}"`);
+  const sendExport = async (res, session, format) => {
+    const out = await services.results.render(session, format);
+    res.set('Content-Disposition', `attachment; filename="${out.filename}"`);
+    res.set('Cache-Control', 'no-store');
     res.type(out.contentType);
-    res.send(format === 'json' ? JSON.stringify(out.body, null, 2) : out.body);
+    res.send(out.body);
+  };
+  r.get('/admin/export', auth.admin, (req, res) => sendExport(res, req.session, String(req.query.format || 'json')));
+  r.post('/admin/export/link', auth.admin, (req, res) =>
+    res.status(201).json(services.results.createDownload(req.session, String(req.body?.format || 'json'), base(req))),
+  );
+  r.get('/downloads/:token', (req, res) => {
+    const grant = services.results.resolveDownload(req.params.token);
+    const session = grant && services.sessions.getById(grant.sessionId);
+    if (!session) throw new ApiError('NOT_FOUND', 'This download link has expired or is not valid. Ask for a new one.');
+    return sendExport(res, session, grant.format);
   });
   r.post('/admin/export/confirm', auth.admin, (req, res) => res.json(services.sessions.delete(req.session)));
 

@@ -34,7 +34,8 @@ Prefer plain HTTP? Everything is a REST API, documented at `/openapi.json`.
 3. **Rank.** A Bradley-Terry model (the statistics behind Elo) is fitted to all votes, so the
    result doesn't depend on vote order. Ratings center on 1500, with a 95% band, overall and
    per group.
-4. **Keep your data.** Export a complete JSON bundle, a Markdown report or a CSV. Closed sessions
+4. **Keep your data.** Export a complete JSON bundle, a PDF report with charts, a Markdown report or
+   a CSV (agents get a download link, so they save the file instead of copying it). Closed sessions
    are deleted from the hosted service after 30 days, or right away once you confirm the export.
 
 ## Run your own

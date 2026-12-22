@@ -152,13 +152,20 @@ test('agent sets up via MCP, stakeholders vote in browsers, ranking is recovered
   expect(results.comments[0].text).toBe('Is this the same as the Okta work?');
   expect(results.exercise.reasons.map((r) => r.reason)).toContain('Customers ask about this every week');
 
-  // 6. Export everything, then confirm and delete the hosted copy.
-  const bundle = await tool(client, 'export_session', { admin_token: admin, format: 'json' });
+  // 6. Export everything by saving from download links (no copying contents), then confirm and
+  //    delete the hosted copy.
+  const jsonLink = await tool(client, 'export_session', { admin_token: admin, format: 'json' });
+  expect(jsonLink.download_url).toMatch(/\/api\/v1\/downloads\//);
+  const bundle = await (await fetch(jsonLink.download_url)).json();
   expect(bundle.items).toHaveLength(8); // the duplicate was removed while still a draft, so it is gone
   expect(bundle.items.map((i) => i.title)).not.toContain('Dark-mode support');
   expect(bundle.participants).toHaveLength(3);
   expect(bundle.responses).toHaveLength(target * 2 + 28);
   expect(bundle.markdown_report).toContain('## Overall ranking');
+  const pdfLink = await tool(client, 'export_session', { admin_token: admin, format: 'pdf' });
+  const pdf = await fetch(pdfLink.download_url);
+  expect(pdf.headers.get('content-type')).toBe('application/pdf');
+  expect(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString()).toBe('%PDF-');
   await tool(client, 'confirm_export_and_delete', { admin_token: admin });
   const gone = await client.callTool({ name: 'get_session', arguments: { admin_token: admin } });
   expect(gone.isError).toBe(true);

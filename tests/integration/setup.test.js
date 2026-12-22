@@ -156,3 +156,33 @@ test('rate limits return 429 with retry guidance', async () => {
     await limited.close();
   }
 });
+
+test('current_setup lists what is decided; questions only cover what is not', async () => {
+  const items = ['Alpha', 'Beta', 'Gamma'].map((title) => ({ title, description: `${title} does a thing` }));
+  const fresh = (await srv.post('/api/v1/sessions', { body: { title: 'Setup check', items } })).body;
+  const v1 = (await srv.post('/api/v1/admin/validate', { token: fresh.admin_token })).body;
+  assert.ok(v1.current_setup.some((l) => l.startsWith('Groups: not set yet')));
+  assert.ok(v1.current_setup.some((l) => l.startsWith('Deadline: not set yet')));
+  assert.ok(v1.current_setup.some((l) => /suggested minimum, not a cap/.test(l)));
+  assert.ok(v1.warnings.some((w) => w.code === 'NO_GROUPS'));
+  assert.ok(v1.suggested_questions.some((q) => /deadline/i.test(q)));
+  assert.ok(v1.suggested_questions.some((q) => /compare groups/i.test(q)));
+  assert.ok(v1.suggested_questions.some((q) => /Who should vote/.test(q)));
+
+  // The PM decides: no groups, a deadline, one named voter.
+  const deadline = new Date(Date.now() + 86400000).toISOString();
+  await srv.patch('/api/v1/admin/session', { token: fresh.admin_token, body: { settings: { groups: [], deadline } } });
+  await srv.post('/api/v1/admin/participants', { token: fresh.admin_token, body: { participants: [{ name: 'Jack' }] } });
+  const v2 = (await srv.post('/api/v1/admin/validate', { token: fresh.admin_token })).body;
+  assert.ok(!v2.warnings.some((w) => w.code === 'NO_GROUPS'), 'groups: [] confirms one combined ranking');
+  assert.deepEqual(v2.suggested_questions, []);
+  assert.ok(v2.current_setup.includes('Groups: none (one combined ranking, on purpose)'));
+  assert.ok(v2.current_setup.includes(`Deadline: ${deadline} (voting closes automatically)`));
+  assert.ok(v2.current_setup.includes('Personal links: 1 (Jack)'));
+
+  // An explicit "no deadline" also stops the question.
+  await srv.patch('/api/v1/admin/session', { token: fresh.admin_token, body: { settings: { deadline: null } } });
+  const v3 = (await srv.get('/api/v1/admin/session', { token: fresh.admin_token })).body;
+  assert.ok(v3.current_setup.includes('Deadline: none (you close voting yourself)'));
+  assert.ok(!v3.suggested_questions.some((q) => /deadline/i.test(q)));
+});

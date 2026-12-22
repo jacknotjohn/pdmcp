@@ -29,7 +29,7 @@ Server instructions (sent on initialize):
 | `get_status` | `admin_token` | GET /admin/participants + session status |
 | `close_session` | `admin_token` | POST /admin/close |
 | `get_results` | `admin_token` | GET /admin/results |
-| `export_session` | `admin_token`, `format?` (json default) | GET /admin/export |
+| `export_session` | `admin_token`, `format?` (json default; markdown, csv, pdf), `delivery?` (`link` default: returns a 15-minute `download_url` to save the file from; `inline`: contents in the result, not for pdf) | POST /admin/export/link, or GET /admin/export when inline |
 | `confirm_export_and_delete` | `admin_token` | POST /admin/export/confirm |
 | `delete_session` | `admin_token` | DELETE /admin/session |
 

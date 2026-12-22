@@ -1,8 +1,40 @@
 // Results and exports. The JSON bundle is self-contained (Principle V): it alone reconstructs results.
 import { ApiError } from '../lib/errors.js';
+import { newToken, hashToken } from '../lib/tokens.js';
 import { exerciseFor, loadContext, nowIso } from './context.js';
 
+export const EXPORT_FORMATS = {
+  json: { ext: 'json', contentType: 'application/json; charset=utf-8' },
+  markdown: { ext: 'md', contentType: 'text/markdown; charset=utf-8' },
+  csv: { ext: 'csv', contentType: 'text/csv; charset=utf-8' },
+  pdf: { ext: 'pdf', contentType: 'application/pdf' },
+};
+export const DOWNLOAD_TTL_MS = 15 * 60 * 1000;
+
+const slug = (t) =>
+  String(t || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+
+export function exportFilename(session, format) {
+  return `${slug(session.title) || 'prioritization'}-${session.id}.${EXPORT_FORMATS[format].ext}`;
+}
+
+function checkFormat(format) {
+  if (!EXPORT_FORMATS[format]) throw new ApiError('INVALID_INPUT', `"format" must be one of ${Object.keys(EXPORT_FORMATS).join(', ')}.`);
+}
+
 export function createResultsService(db, config) {
+  // Short-lived download links (token hash -> { sessionId, format, expiresAt }). In memory on
+  // purpose: they last 15 minutes, and a restart only means asking for a new link.
+  const downloads = new Map();
+  const sweep = (now = Date.now()) => {
+    for (const [k, v] of downloads) if (v.expiresAt <= now) downloads.delete(k);
+  };
   function compute(session) {
     const ctx = loadContext(db, config, session);
     const ex = exerciseFor(session);
@@ -71,6 +103,41 @@ export function createResultsService(db, config) {
         ranking: results.exercise.ranking,
         by_group: results.exercise.by_group,
       };
+    },
+
+    /** Any export format as bytes or text, ready to send or save. */
+    async render(session, format = 'json') {
+      checkFormat(format);
+      const filename = exportFilename(session, format);
+      const { contentType } = EXPORT_FORMATS[format];
+      if (format === 'pdf') {
+        const { ctx, ex, results } = compute(session);
+        return { contentType, filename, body: await ex.exportPdf(ctx, results) };
+      }
+      const out = this.export(session, format);
+      return { contentType, filename, body: format === 'json' ? JSON.stringify(out.body, null, 2) : out.body };
+    },
+
+    /** A link anyone holding it can download the export from, without the admin token, for 15 minutes. */
+    createDownload(session, format, baseUrl) {
+      checkFormat(format);
+      sweep();
+      const token = newToken();
+      const expiresAt = Date.now() + DOWNLOAD_TTL_MS;
+      downloads.set(hashToken(token), { sessionId: session.id, format, expiresAt });
+      return {
+        format,
+        filename: exportFilename(session, format),
+        download_url: `${baseUrl}/api/v1/downloads/${token}`,
+        expires_at: new Date(expiresAt).toISOString(),
+        note: 'Save the file from this URL (e.g. curl -o <filename> <download_url>). It works for 15 minutes without the admin token; do not share it.',
+      };
+    },
+
+    /** The { sessionId, format } a download token grants, or null. */
+    resolveDownload(token) {
+      sweep();
+      return downloads.get(hashToken(token)) || null;
     },
 
     export(session, format = 'json') {

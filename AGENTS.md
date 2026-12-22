@@ -102,8 +102,9 @@ specs/                Spec Kit specs, plans, contracts and tasks per feature
   justify new ones in the feature's plan.
 - Errors: throw `ApiError(code, message)` from `src/lib/errors.js`. Messages tell the caller
   what to change. Never include tokens in messages or logs.
-- Agent-facing responses include `warnings` (`{code, severity, message, items, suggestion}`) and
-  `suggested_questions` (plain-language questions an agent can put to its PM).
+- Agent-facing responses include `warnings` (`{code, severity, message, items, suggestion}`),
+  `suggested_questions` (plain-language questions an agent can put to its PM, only about what is
+  still undecided) and, for sessions, `current_setup` (what is decided, for the agent to read back).
 - **When you change the API**, update `ROUTES` in `src/api/routes.js`, `src/api/openapi.js`, the
   MCP tool in `src/mcp/server.js`, and the contract in `specs/<feature>/contracts/`. The contract
   tests fail if routes, OpenAPI and MCP tools drift apart.
@@ -115,7 +116,7 @@ specs/                Spec Kit specs, plans, contracts and tasks per feature
 1. Create `src/exercises/<type>/index.js` implementing the interface in
    `src/exercises/index.js` (see `specs/001-pairwise-prioritization/contracts/exercise-interface.md`):
    `defaultSettings`, `settingsWarnings`, `nextTask`, `parseResponse`, `progress`, `results`,
-   `exportCsv`, `exportMarkdown`.
+   `exportCsv`, `exportMarkdown`, `exportPdf`.
 2. Store answers through the generic `responses` table: `task_key` is unique per participant
    (for RICE, the item id), and `data` is your JSON payload.
 3. Register it in `src/exercises/index.js`. `tests/contract/exercise.contract.test.js` runs

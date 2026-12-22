@@ -139,13 +139,13 @@ export function sessionWarnings({ settings, itemCount, participantCount, status,
       ),
     );
   }
-  if (!settings.groups.length) {
+  if (!settings.groups.length && !settings.groups_chosen) {
     out.push(
       w(
         'NO_GROUPS',
         'No groups are set, so results cannot be compared across teams (for example Engineering vs Sales).',
         [],
-        'Add groups if you want to see where teams disagree.',
+        'Add groups if you want to see where teams disagree, or set groups to [] to confirm one combined ranking.',
         'info',
       ),
     );
@@ -162,8 +162,11 @@ export function sessionWarnings({ settings, itemCount, participantCount, status,
   return out;
 }
 
-/** Questions an agent can relay to its PM, derived from warnings plus standing checks. */
-export function suggestedQuestions(warnings, { status, hasParticipants } = {}) {
+/**
+ * Questions an agent can relay to its PM, derived from warnings plus standing checks. Only asks
+ * about what is still undecided; what is decided is listed in current_setup for the PM to check.
+ */
+export function suggestedQuestions(warnings, { status, hasParticipants, settings } = {}) {
   const qs = [];
   const has = (c) => warnings.find((x) => x.code === c);
   const dup = warnings.filter((x) => x.code === 'DUPLICATE_LIKELY');
@@ -173,9 +176,9 @@ export function suggestedQuestions(warnings, { status, hasParticipants } = {}) {
   if (has('LONG_SESSION')) qs.push(`${has('LONG_SESSION').suggestion} Is the longer session intentional?`);
   if (has('MANY_ITEMS')) qs.push('Should we narrow the list before asking people to compare everything?');
   if (status === 'draft' || status === undefined) {
-    if (has('NO_GROUPS')) qs.push('Who should vote, and do you want to compare groups (for example Engineering, Sales, Design)?');
-    if (!hasParticipants) qs.push('Should I create personal links for named people, use one open link, or both?');
-    qs.push('Is there a deadline for votes?');
+    if (has('NO_GROUPS')) qs.push('Do you want to compare groups (for example Engineering, Sales, Design), or is one combined ranking enough?');
+    if (!hasParticipants) qs.push('Who should vote? Should I create personal links for named people, use one open link, or both?');
+    if (!settings || (!settings.deadline && !settings.deadline_chosen)) qs.push('Should voting close automatically at a deadline, or will you close it yourself?');
   }
   return qs;
 }

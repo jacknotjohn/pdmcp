@@ -18,6 +18,7 @@ export default {
   results(ctx) -> object,                          // exercise-specific results block
   exportCsv(ctx, results) -> string,
   exportMarkdown(ctx, results) -> string,
+  exportPdf(ctx, results) -> Promise<Buffer>,   // report with charts; see pairwise/pdf.js
 }
 ```
 

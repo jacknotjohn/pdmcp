@@ -248,7 +248,14 @@ purged 30 days after closing.
 - **FR-025**: The ranking MUST NOT depend on the order in which votes arrived, and all votes MUST
   weigh equally.
 - **FR-026**: The admin MUST be able to export at any time a complete JSON bundle (items,
-  participants, votes, comments, reasons, results, settings), a Markdown report and a CSV.
+  participants, votes, comments, reasons, results, settings), a Markdown report, a CSV and a PDF
+  report. The Markdown report MUST include session details (dates, deadline, close reason,
+  settings), the rankings, participation, reasons, comments and every card's description and
+  link. The PDF report MUST show the same charts as the web results (ranking with confidence
+  bands, a per-group comparison, participation) plus the same text.
+- **FR-026a**: An agent MUST be able to save any export as a file without reproducing its
+  contents: the service MUST offer a download link that works without the admin token for 15
+  minutes and stops working if the session is deleted.
 - **FR-027**: Closed sessions MUST be purged 30 days after closing, or immediately when the admin
   confirms export. Responses MUST state when a session will be purged.
 - **FR-028**: The system MUST be self-hostable with a single documented container command.
@@ -267,6 +274,19 @@ purged 30 days after closing.
   architecture, running, testing, self-hosting and adding an exercise type.
 - **FR-032**: The domain MUST be modeled as Session → Participants → Items → one exercise type, so
   that further exercise types (collaborative RICE next) can be added without changing the others.
+
+**From the first live-agent run (2026-12-22)**
+
+- **FR-033**: Agent-facing session responses MUST list what is already decided in plain language
+  (`current_setup`: cards, groups, voters and links, per-person target, deadline, results
+  visibility), so the agent can read it back and the PM can correct it. Suggested questions MUST
+  only cover what is still undecided.
+- **FR-034**: The creator MUST be able to record "no groups" and "no deadline" as deliberate
+  choices; after that the service MUST NOT warn or ask about them again.
+- **FR-035**: Items with exactly equal ratings MUST share a rank and be marked as tied in results
+  and exports; the tie-break order for display MUST be documented.
+- **FR-036**: The per-person target MUST be described everywhere as a suggested minimum, not a cap:
+  people may keep going, and extra answers only add evidence.
 
 ### Key Entities
 

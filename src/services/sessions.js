@@ -22,6 +22,10 @@ export function normalizeSettings(input = {}, itemCount = 0, existing = null) {
   const s = existing
     ? { ...existing }
     : { groups: [], target: defaultTarget(itemCount), target_auto: true, results_visibility: 'admin', deadline: null };
+  // groups_chosen / deadline_chosen: the creator set these on purpose (even to "none"), so the
+  // service stops warning and asking about them.
+  if (input.groups !== undefined) s.groups_chosen = true;
+  if (input.deadline !== undefined) s.deadline_chosen = true;
   if (input.groups !== undefined) {
     if (!Array.isArray(input.groups)) throw invalid('"groups" must be an array of names.');
     const seen = new Set();
@@ -133,6 +137,7 @@ export function createSessionService(db, config) {
     const items = activeItems(session.id);
     const participantCount = q.countParticipants.get(session.id).n;
     const ex = exerciseFor(session);
+    const setup = currentSetup(session, items.length);
     const warnings = [
       ...itemWarnings(items.map((i) => ({ ref: i.id, title: i.title, description: i.description }))),
       ...sessionWarnings({
@@ -144,7 +149,27 @@ export function createSessionService(db, config) {
       }),
       ...ex.settingsWarnings({ settings: session.settings, items, participantCount }),
     ];
-    return { warnings, items, participantCount };
+    return { warnings, items, participantCount, setup };
+  }
+
+  /** Plain-language statements of what is already decided, for the agent to read back to its PM. */
+  function currentSetup(session, itemCount) {
+    const st = session.settings;
+    const people = db.prepare("SELECT name, group_name FROM participants WHERE session_id = ? AND source = 'personal' ORDER BY created_at").all(session.id);
+    const lines = [`Title: "${session.title}"`, `Cards: ${itemCount}`];
+    if (st.groups.length) lines.push(`Groups to compare: ${st.groups.join(', ')}`);
+    else lines.push(st.groups_chosen ? 'Groups: none (one combined ranking, on purpose)' : 'Groups: not set yet (one combined ranking)');
+    const names = people.slice(0, 10).map((p) => (p.group_name ? `${p.name} (${p.group_name})` : p.name));
+    const more = people.length > 10 ? ` and ${people.length - 10} more` : '';
+    lines.push(people.length ? `Personal links: ${people.length} (${names.join(', ')}${more})` : 'Personal links: none yet');
+    lines.push(session.open_link_enabled ? 'Open link: on (anyone with it can join and pick a group)' : 'Open link: off');
+    lines.push(
+      `Comparisons per person: ${st.target}${st.target_auto ? ' (default, about 1.5x the cards)' : ''}. This is a suggested minimum, not a cap: people may keep going, and extra answers only add evidence.`,
+    );
+    if (st.deadline) lines.push(`Deadline: ${st.deadline} (voting closes automatically)`);
+    else lines.push(st.deadline_chosen ? 'Deadline: none (you close voting yourself)' : 'Deadline: not set yet (you close voting yourself)');
+    lines.push(st.results_visibility === 'admin' ? 'Results: visible to you (the admin) only' : 'Results: shared with participants after voting closes');
+    return lines;
   }
 
   function blockingFor(itemCount) {
@@ -159,7 +184,7 @@ export function createSessionService(db, config) {
   }
 
   function view(session, baseUrl, adminToken) {
-    const { warnings, items, participantCount } = warningsFor(session);
+    const { warnings, items, participantCount, setup } = warningsFor(session);
     const removed = db.prepare('SELECT COUNT(*) n FROM items WHERE session_id = ? AND removed_at IS NOT NULL').get(session.id).n;
     const responses = db.prepare('SELECT COUNT(*) n FROM responses WHERE session_id = ?').get(session.id).n;
     const { target_auto, ...settings } = session.settings;
@@ -169,7 +194,7 @@ export function createSessionService(db, config) {
         title: session.title,
         exercise_type: session.exercise_type,
         status: session.status,
-        settings: { ...settings, target_is_default: !!target_auto },
+        settings: { ...settings, groups_chosen: !!settings.groups_chosen, deadline_chosen: !!settings.deadline_chosen, target_is_default: !!target_auto },
         open_link_enabled: session.open_link_enabled,
         created_at: session.created_at,
         published_at: session.published_at,
@@ -181,8 +206,9 @@ export function createSessionService(db, config) {
         items: items.map(({ id, title, description, link }) => ({ id, title, description, link })),
       },
       links: links(baseUrl, adminToken, session),
+      current_setup: setup,
       warnings,
-      suggested_questions: suggestedQuestions(warnings, { status: session.status, hasParticipants: participantCount > 0 }),
+      suggested_questions: suggestedQuestions(warnings, { status: session.status, hasParticipants: participantCount > 0, settings: session.settings }),
     };
   }
 
@@ -291,14 +317,15 @@ export function createSessionService(db, config) {
     },
 
     validate(session) {
-      const { warnings, items, participantCount } = warningsFor(session);
+      const { warnings, items, participantCount, setup } = warningsFor(session);
       const blocking = session.status === 'draft' ? blockingFor(items.length) : [];
       return {
         status: session.status,
         ready: session.status === 'draft' ? blocking.length === 0 : session.status === 'open',
         blocking,
+        current_setup: setup,
         warnings,
-        suggested_questions: suggestedQuestions(warnings, { status: session.status, hasParticipants: participantCount > 0 }),
+        suggested_questions: suggestedQuestions(warnings, { status: session.status, hasParticipants: participantCount > 0, settings: session.settings }),
       };
     },
 

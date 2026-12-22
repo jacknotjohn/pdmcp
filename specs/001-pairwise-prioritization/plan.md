@@ -17,7 +17,9 @@ URL fragments (pages) or `Authorization: Bearer` headers (API/MCP), so tokens ne
 **Language/Version**: JavaScript (ES modules), Node.js ≥ 22 (container and CI pin Node 24, the version the suite was verified on; the better-sqlite3 prebuilds crash on Node 18)
 
 **Primary Dependencies**: express 5, better-sqlite3, @modelcontextprotocol/sdk, zod (MCP tool
-schemas), express-rate-limit. Dev: @playwright/test.
+schemas), express-rate-limit, pdfkit (PDF report, added after the first live run: pure JavaScript,
+MIT, no native build, draws charts with vector commands, and is the only way to give PMs a
+shareable report with charts without a headless browser in the image). Dev: @playwright/test.
 
 **Storage**: SQLite file in `DATA_DIR` (a Railway volume in production; a temp dir in tests)
 
@@ -46,7 +48,7 @@ dependencies
 | II. LLM-free runtime | No model SDKs; import uses deterministic parsers; template endpoint guides the agent | ✅ |
 | III. Warnings, not blockers | Validation returns warnings; only `LIMIT_*`, `RATE_LIMITED` and `INVALID_INPUT` errors reject | ✅ |
 | IV. Frictionless participation | No accounts; 256-bit random tokens stored as SHA-256 hashes; tokens in URL fragments / headers, never in paths or logs | ✅ |
-| V. User owns the data | Export JSON/Markdown/CSV anytime; purge 30 days after close or on confirmed export; idle auto-close; Dockerfile for self-hosting | ✅ |
+| V. User owns the data | Export JSON/Markdown/CSV/PDF anytime (or via a 15-minute download link); purge 30 days after close or on confirmed export; idle auto-close; Dockerfile for self-hosting | ✅ |
 | VI. Extensible exercises | `src/exercises/<type>/` plugins behind `src/exercises/index.js`; generic `responses` table; shared contract test suite | ✅ |
 | VII. Test-proven | Unit (parsers, ranking, pairing), contract (exercise interface, OpenAPI coverage), integration (API), e2e (MCP agent + Playwright voters + ranking recovery); gitleaks in CI | ✅ |
 | VIII. Simple, public-ready stack | Express 5, vanilla JS, SQLite, Dockerfile, `railway.json` (since replaced by `.railway/railway.ts`), `/health`; AGENTS.md; no personal data | ✅ |
@@ -97,7 +99,7 @@ src/
 ├── services/
 │   ├── sessions.js          # create/update/publish/close/delete, items, participants
 │   ├── voting.js            # join, next task, respond, comment
-│   ├── results.js           # results + exports (json/markdown/csv)
+│   ├── results.js           # results + exports (json/markdown/csv/pdf) + download links
 │   └── maintenance.js       # deadline close, idle auto-close, purge
 ├── api/
 │   ├── routes.js            # /api/v1 routes

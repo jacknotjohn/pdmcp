@@ -8,13 +8,14 @@ const body = (schema, required = true) => ({ required, ...json(schema) });
 const obj = (properties, required = []) => ({ type: 'object', properties, ...(required.length ? { required } : {}) });
 
 const SETTINGS = obj({
-  groups: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 12 },
-  target: { type: ['integer', 'null'], minimum: 1, maximum: 1000, description: 'Comparisons per person. null = default (about 1.5x cards).' },
+  groups: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 12, description: 'Groups to compare. Send [] to confirm one combined ranking (stops the NO_GROUPS warning).' },
+  target: { type: ['integer', 'null'], minimum: 1, maximum: 1000, description: 'Comparisons each person is asked for: a suggested minimum, not a cap (people may keep going). null = default (about 1.5x cards).' },
   results_visibility: { enum: ['admin', 'participants_after_close'] },
-  deadline: { type: ['string', 'null'], format: 'date-time' },
+  deadline: { type: ['string', 'null'], format: 'date-time', description: 'When voting closes automatically. Send null to confirm there is no deadline.' },
 });
 
 const AGENT_RESPONSE = obj({
+  current_setup: { type: 'array', items: { type: 'string' }, description: 'What is already decided, in plain language: read it back to your PM so they can correct anything wrong.' },
   warnings: { type: 'array', items: ref('Warning') },
   suggested_questions: { type: 'array', items: { type: 'string' }, description: 'Plain-language questions an agent can ask its PM.' },
 });
@@ -37,8 +38,10 @@ const OPS = [
   ['get', '/admin/participants', 'Participation and personal links', 'admin'],
   ['post', '/admin/close', 'Close voting and freeze results', 'admin'],
   ['get', '/admin/results', 'Ranking, per-group rankings, skips, comments, reasons', 'admin'],
-  ['get', '/admin/export', 'Export as json bundle, markdown report or csv', 'admin', null, { parameters: [{ name: 'format', in: 'query', schema: { enum: ['json', 'markdown', 'csv'] } }] }],
+  ['get', '/admin/export', 'Download an export: json bundle (everything), markdown report, csv ranking or pdf report with charts', 'admin', null, { parameters: [{ name: 'format', in: 'query', schema: { enum: ['json', 'markdown', 'csv', 'pdf'] } }] }],
+  ['post', '/admin/export/link', 'Create a 15-minute download link for an export (lets an agent save the file without pasting its contents)', 'admin', obj({ format: { enum: ['json', 'markdown', 'csv', 'pdf'] } })],
   ['post', '/admin/export/confirm', 'Confirm export and delete the hosted copy now', 'admin'],
+  ['get', '/downloads/{token}', 'Download an export from a link made by POST /admin/export/link (the token in the path is the credential)', null],
   ['get', '/join', 'Open-link session info (title, groups)', 'open'],
   ['post', '/join', 'Join via the open link; returns a participant token', 'open', obj({ name: { type: 'string', maxLength: 60 }, group: { type: 'string' } }, ['name'])],
   ['get', '/me', 'Participant info and progress', 'participant'],
@@ -63,6 +66,7 @@ export function openApiDocument(baseUrl) {
       ...(extra || {}),
     };
     if (p.includes('{itemId}')) op.parameters = [{ name: 'itemId', in: 'path', required: true, schema: { type: 'string' } }];
+    if (p.includes('{token}')) op.parameters = [{ name: 'token', in: 'path', required: true, schema: { type: 'string' } }];
     (paths[`/api/v1${p}`] ||= {})[method] = op;
   }
   return {

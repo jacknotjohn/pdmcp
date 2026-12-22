@@ -4,11 +4,13 @@ import { toCsv } from '../../lib/csv.js';
 import { LIMITS, defaultTarget } from '../../domain/limits.js';
 import { fitBradleyTerry } from './bradleyTerry.js';
 import { pairKey, selectPair } from './pairing.js';
+import { buildPdfReport } from './pdf.js';
 
 const CHOICES = ['a', 'b', 'skip'];
 
 const itemView = (it) => ({ id: it.id, title: it.title, description: it.description, link: it.link });
 const round = (x) => Math.round(x);
+const TIE_EPSILON = 1e-6; // rating points
 
 /** Non-skip comparisons among active items, optionally limited to some participants. */
 function comparisonsFor(ctx, participantIds = null) {
@@ -69,7 +71,15 @@ function ranking(ctx, comps, participantIds = null) {
     };
   });
   rows.sort((x, y) => y._exact - x._exact || x.title.localeCompare(y.title));
-  return rows.map(({ _exact, ...row }, i) => ({ rank: i + 1, ...row }));
+  // Exact ties (same fitted rating, e.g. identical records) share a rank, competition style
+  // (1, 2, 2, 4), are flagged tied: true and listed alphabetically.
+  const same = (x, y) => Math.abs(x._exact - y._exact) < TIE_EPSILON;
+  let rank = 0;
+  return rows.map(({ _exact, ...row }, i, all) => {
+    if (i === 0 || !same(all[i - 1], all[i])) rank = i + 1;
+    const tied = (i > 0 && same(all[i - 1], all[i])) || (i + 1 < all.length && same(all[i], all[i + 1]));
+    return { rank, tied, ...row };
+  });
 }
 
 export default {
@@ -167,7 +177,8 @@ export default {
         created_at: r.created_at,
       }));
     return {
-      method: 'Bradley-Terry (MM fit, weak prior); rating = 1500 + 400*log10(relative strength); ci = 95% band',
+      method:
+        'Bradley-Terry (MM fit, weak prior); rating = 1500 + 400*log10(relative strength); ci = 95% band; exact ties share a rank (tied: true) and are listed alphabetically',
       comparisons: comps.length,
       skips: ctx.responses.filter((r) => r.data.choice === 'skip').length,
       // No comparisons yet: report no ranking rather than every card tied at 1500.
@@ -179,7 +190,7 @@ export default {
 
   exportCsv(ctx, results) {
     const groups = Object.keys(results.exercise.by_group);
-    const header = ['rank', 'title', 'rating', 'ci_low', 'ci_high', 'wins', 'losses', 'comparisons', 'skips', ...groups.map((g) => `rank_${g}`)];
+    const header = ['rank', 'title', 'rating', 'ci_low', 'ci_high', 'wins', 'losses', 'comparisons', 'skips', ...groups.map((g) => `rank_${g}`), 'tied'];
     const groupRank = Object.fromEntries(
       groups.map((g) => [g, new Map(results.exercise.by_group[g].map((r) => [r.item_id, r.rank]))]),
     );
@@ -194,28 +205,56 @@ export default {
       r.comparisons,
       r.skips,
       ...groups.map((g) => groupRank[g].get(r.item_id) ?? ''),
+      r.tied ? 'yes' : '',
     ]);
     return toCsv([header, ...rows]);
   },
 
+  exportPdf(ctx, results) {
+    return buildPdfReport(ctx, results);
+  },
+
   exportMarkdown(ctx, results) {
     const ex = results.exercise;
+    const sess = results.session;
+    const st = sess.settings;
+    const esc = (t) => String(t ?? '').replace(/\|/g, '\\|').replace(/\n+/g, ' ');
+    const rk = (r) => `${r.rank}${r.tied ? '=' : ''}`;
     const lines = [];
     lines.push(`# ${ctx.session.title}`, '');
     lines.push(
-      `Pairwise prioritization · status **${results.session.status}** · ${results.totals.participants} participant(s) · ${ex.comparisons} comparison(s) · ${ex.skips} skip(s)`,
+      `Pairwise prioritization · status **${sess.status}** · ${results.totals.participants} participant(s), ${results.totals.active_participants} voted · ${ex.comparisons} comparison(s) · ${ex.skips} skip(s)`,
       '',
     );
-    lines.push('## Overall ranking', '', '| # | Feature | Rating | 95% band | W–L | Skips |', '|---|---|---|---|---|---|');
-    for (const r of ex.ranking) lines.push(`| ${r.rank} | ${r.title.replace(/\|/g, '\\|')} | ${r.rating} | ${r.ci_low}–${r.ci_high} | ${r.wins}–${r.losses} | ${r.skips} |`);
+    lines.push('## Session', '', '| | |', '|---|---|');
+    lines.push(`| Created | ${sess.created_at} |`);
+    if (sess.published_at) lines.push(`| Voting opened | ${sess.published_at} |`);
+    if (sess.closed_at) lines.push(`| Voting closed | ${sess.closed_at} (${sess.close_reason || 'closed'}) |`);
+    lines.push(`| Deadline | ${st.deadline || 'none'} |`);
+    lines.push(`| Comparisons per person | ${st.target} (suggested minimum) |`);
+    lines.push(`| Groups | ${st.groups.length ? esc(st.groups.join(', ')) : 'none'} |`);
+    lines.push(`| Results visible to | ${st.results_visibility === 'admin' ? 'admin only' : 'participants after close'} |`);
+    lines.push('', '## Overall ranking', '');
+    if (!ex.ranking.length) lines.push('_No comparisons yet._');
+    else {
+      lines.push('| # | Feature | Rating | 95% band | W–L | Comparisons | Skips |', '|---|---|---|---|---|---|---|');
+      for (const r of ex.ranking) lines.push(`| ${rk(r)} | ${esc(r.title)} | ${r.rating} | ${r.ci_low}–${r.ci_high} | ${r.wins}–${r.losses} | ${r.comparisons} | ${r.skips} |`);
+      if (ex.ranking.some((r) => r.tied)) lines.push('', '_"=" marks an exact tie._');
+    }
     for (const [g, rows] of Object.entries(ex.by_group)) {
       lines.push('', `## Ranking: ${g}`, '');
       if (!rows.length) {
-        lines.push('_No participants in this group._');
+        lines.push('_No votes from this group._');
         continue;
       }
-      lines.push('| # | Feature | Rating |', '|---|---|---|');
-      for (const r of rows) lines.push(`| ${r.rank} | ${r.title.replace(/\|/g, '\\|')} | ${r.rating} |`);
+      lines.push('| # | Feature | Rating | 95% band |', '|---|---|---|---|');
+      for (const r of rows) lines.push(`| ${rk(r)} | ${esc(r.title)} | ${r.rating} | ${r.ci_low}–${r.ci_high} |`);
+    }
+    lines.push('', '## Participation', '');
+    if (!results.participation.length) lines.push('_Nobody has joined._');
+    else {
+      lines.push('| Name | Group | Joined via | Answered |', '|---|---|---|---|');
+      for (const p of results.participation) lines.push(`| ${esc(p.name)} | ${esc(p.group) || '—'} | ${p.source === 'open' ? 'open link' : 'personal link'} | ${p.answered} / ${p.target} |`);
     }
     if (ex.reasons.length) {
       lines.push('', '## Reasons given', '');
@@ -229,7 +268,15 @@ export default {
       lines.push('', '## Comments on features', '');
       for (const c of results.comments) lines.push(`- **${c.item_title}** (${[c.participant, c.group].filter(Boolean).join(', ')}): "${c.text}"`);
     }
-    lines.push('', `_Method: ${ex.method}._`, '');
+    lines.push('', '## Cards', '');
+    for (const it of ctx.allItems) {
+      lines.push(`### ${it.title}${it.removed_at ? ' (removed)' : ''}`, '');
+      lines.push(it.description ? it.description : '_No description._');
+      if (it.link) lines.push('', `Link: ${it.link}`);
+      if (it.removed_at) lines.push('', `_Removed ${it.removed_at}; its comparisons do not count._`);
+      lines.push('');
+    }
+    lines.push(`_Method: ${ex.method}._`, '');
     return lines.join('\n');
   },
 };

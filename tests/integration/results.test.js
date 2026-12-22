@@ -77,7 +77,7 @@ test('exports: JSON bundle is complete, Markdown and CSV render', async () => {
   assert.match(md.text, /Unclear scope/);
 
   const csv = await srv.get('/api/v1/admin/export?format=csv', { token: s.admin });
-  assert.match(csv.text.split('\r\n')[0], /^rank,title,rating,ci_low,ci_high,wins,losses,comparisons,skips,rank_Eng,rank_Sales$/);
+  assert.match(csv.text.split('\r\n')[0], /^rank,title,rating,ci_low,ci_high,wins,losses,comparisons,skips,rank_Eng,rank_Sales,tied$/);
   assert.equal(csv.text.trim().split('\r\n').length, 7);
 });
 
@@ -130,4 +130,52 @@ test('close freezes, sets purge date; confirm export deletes and kills every lin
     assert.equal(r.status, 401);
   }
   assert.equal(srv.db.prepare('SELECT COUNT(*) n FROM responses WHERE session_id = ?').get(s.session.id).n, 0);
+});
+
+test('pdf export and 15-minute download links', async () => {
+  const s = await votedSession();
+  const pdf = await fetch(`${srv.base}/api/v1/admin/export?format=pdf`, { headers: { authorization: `Bearer ${s.admin}` } });
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+  assert.match(pdf.headers.get('content-disposition'), /filename="test-session-\w+\.pdf"/);
+  const bytes = Buffer.from(await pdf.arrayBuffer());
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  assert.ok(bytes.length > 2000);
+
+  const link = await srv.post('/api/v1/admin/export/link', { token: s.admin, body: { format: 'markdown' } });
+  assert.equal(link.status, 201);
+  assert.match(link.body.download_url, /\/api\/v1\/downloads\/[A-Za-z0-9_-]{40,}$/);
+  assert.ok(Date.parse(link.body.expires_at) > Date.now() + 14 * 60 * 1000);
+  const md = await fetch(link.body.download_url.replace(/^https?:\/\/[^/]+/, srv.base)); // no admin token
+  assert.equal(md.status, 200);
+  const text = await md.text();
+  for (const part of ['## Participation', '## Cards', 'Feature number 1', '## Session']) assert.ok(text.includes(part), `markdown missing ${part}`);
+  assert.ok(!text.includes(s.admin));
+
+  assert.equal((await srv.post('/api/v1/admin/export/link', { token: s.admin, body: { format: 'docx' } })).status, 400);
+  assert.equal((await srv.get('/api/v1/downloads/not-a-real-token-at-all-xxxxxxxxxxxxxx')).status, 404);
+
+  // Deleting the session kills its download links.
+  const pdfLink = (await srv.post('/api/v1/admin/export/link', { token: s.admin, body: { format: 'pdf' } })).body.download_url;
+  await srv.del('/api/v1/admin/session', { token: s.admin });
+  assert.equal((await fetch(pdfLink.replace(/^https?:\/\/[^/]+/, srv.base))).status, 404);
+});
+
+test('exact ties share a rank and are flagged', async () => {
+  const items = ['Apple', 'Banana', 'Cherry', 'Date'].map((title) => ({ title, description: 'x' }));
+  const created = (await srv.post('/api/v1/sessions', { body: { title: 'Ties', items, settings: { groups: [] } } })).body;
+  const pub = await srv.post('/api/v1/admin/publish', { token: created.admin_token });
+  const voter = (await srv.post('/api/v1/admin/participants', { token: created.admin_token, body: { participants: [{ name: 'V' }] } })).body;
+  const token = voter.participants[0].link.split('#')[1];
+  // Apple beats everyone; Banana and Cherry each beat Date only; Banana vs Cherry is skipped.
+  const order = { Apple: 0, Banana: 1, Cherry: 1, Date: 3 };
+  for (;;) {
+    const next = (await srv.get('/api/v1/me/next', { token })).body.task;
+    if (!next) break;
+    const [x, y] = [order[next.a.title], order[next.b.title]];
+    await srv.post('/api/v1/me/responses', { token, body: { key: next.key, choice: x === y ? 'skip' : x < y ? 'a' : 'b' } });
+  }
+  assert.ok(pub.status === 200);
+  const ranking = (await srv.get('/api/v1/admin/results', { token: created.admin_token })).body.exercise.ranking;
+  assert.deepEqual(ranking.map((r) => [r.rank, r.title, r.tied]), [[1, 'Apple', false], [2, 'Banana', true], [2, 'Cherry', true], [4, 'Date', false]]);
 });

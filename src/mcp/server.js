@@ -11,11 +11,11 @@ export const INSTRUCTIONS = `You help a product manager (your PM) run a collabor
 
 Workflow:
 1. get_card_template, then convert the PM's material (PRD, spreadsheet, notes, tickets) into cards yourself. Never invent features. If the material is already a list, CSV or JSON you may pass it to import_features to normalize it.
-2. Review the cards and every warning with your PM. Relay each suggested question you cannot answer from what the PM already told you (duplicates, missing descriptions, long sessions, groups, who should vote).
+2. Review the cards and every warning with your PM. Read current_setup back to your PM so they can correct anything wrong, and relay each suggested question you cannot answer from what the PM already told you (duplicates, missing descriptions, long sessions, groups, who should vote). Questions only cover what is still undecided: to record "no groups" or "no deadline", send groups: [] or deadline: null.
 3. create_session (it starts as a private draft), fix anything the PM wants changed, then publish_session ONLY after the PM has confirmed: the final card list, who should vote, and the groups to compare.
 4. Share links: the open link (anyone with it can join and pick a group) and/or personal links from add_participants.
 5. Check get_status while voting runs. When the PM is ready, close_session, then get_results and summarize the ranking, group differences, skips and the reasons people gave.
-6. export_session (json) and store the bundle where the PM keeps records, then confirm_export_and_delete. The hosted copy is temporary and is deleted 30 days after closing anyway.
+6. export_session returns a download link valid for 15 minutes: save the file from it (for example curl -o <filename> <download_url>) rather than retyping contents. json is the complete record; pdf is a report with charts to share; markdown and csv are summaries. If you cannot save files, give your PM the link. Store the json where the PM keeps records, then confirm_export_and_delete once the PM agrees. The hosted copy is temporary and is deleted 30 days after closing anyway.
 
 Keep the admin_token secret: it controls the session. Warnings never block you; the PM decides.`;
 
@@ -28,15 +28,15 @@ const card = z.object({
 });
 const adminToken = z.string().describe('The admin_token returned by create_session. Keep it secret.');
 const settingsShape = {
-  groups: z.array(z.string()).optional().describe('Optional groups to compare, e.g. ["Engineering", "Sales"].'),
+  groups: z.array(z.string()).optional().describe('Optional groups to compare, e.g. ["Engineering", "Sales"]. Send [] to confirm one combined ranking.'),
   target: z
     .number()
     .int()
     .nullable()
     .optional()
-    .describe('Comparisons each person is asked for. Omit for the default (about 1.5x the number of cards); null resets to default.'),
+    .describe('Comparisons each person is asked for: a suggested minimum, not a cap (people may keep going; extra answers add evidence). Omit for the default (about 1.5x the number of cards); null resets to default.'),
   results_visibility: z.enum(['admin', 'participants_after_close']).optional().describe('Who can see results. Default: admin only.'),
-  deadline: z.string().nullable().optional().describe('Optional ISO 8601 date-time when voting closes automatically.'),
+  deadline: z.string().nullable().optional().describe('Optional ISO 8601 date-time when voting closes automatically. Send null to confirm there is no deadline.'),
 };
 
 function pickSettings(args) {
@@ -169,9 +169,19 @@ export function buildMcpServer(services, baseUrl) {
   );
   tool(
     'export_session',
-    'Export the session for your PM\'s records: json (complete bundle, default), markdown (report) or csv (ranking).',
-    { admin_token: adminToken, format: z.enum(['json', 'markdown', 'csv']).optional() },
-    (a) => services.results.export(admin(a.admin_token), a.format || 'json').body,
+    'Export the session for your PM\'s records: json (complete bundle, default), pdf (report with charts), markdown (report) or csv (ranking). Returns a download link valid for 15 minutes; save the file from it instead of copying contents. delivery "inline" returns the contents in this result instead (not for pdf; large).',
+    {
+      admin_token: adminToken,
+      format: z.enum(['json', 'markdown', 'csv', 'pdf']).optional(),
+      delivery: z.enum(['link', 'inline']).optional().describe('link (default): a 15-minute download URL. inline: the contents in the tool result.'),
+    },
+    (a) => {
+      const session = admin(a.admin_token);
+      const format = a.format || 'json';
+      if ((a.delivery || 'link') === 'link') return services.results.createDownload(session, format, baseUrl);
+      if (format === 'pdf') throw new ApiError('INVALID_INPUT', 'A pdf cannot be returned inline. Use delivery "link".');
+      return services.results.export(session, format).body;
+    },
     { readOnlyHint: true },
   );
   tool(

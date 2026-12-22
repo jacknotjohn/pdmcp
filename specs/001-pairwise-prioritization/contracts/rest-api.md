@@ -17,6 +17,9 @@ contract test checks that every route registered in `src/api/routes.js` appears 
   Codes: `DUPLICATE_LIKELY`, `MISSING_DESCRIPTION`, `TITLE_TRUNCATED`, `DESCRIPTION_TRUNCATED`,
   `INVALID_LINK_DROPPED`, `LONG_SESSION`, `LOW_COVERAGE`, `FEW_ITEMS`, `MANY_ITEMS`, `NO_GROUPS`,
   `NO_PARTICIPANTS`, `IMPORT_FALLBACK_LINES`, `DEADLINE_PAST`.
+- Session and validate responses also include `current_setup: string[]`: what is already decided,
+  in plain language, for the agent to read back to its PM. Suggested questions only cover what is
+  still undecided; `settings.groups: []` and `settings.deadline: null` record "none" as a decision.
 - Agent-facing responses include `warnings: []`, `suggested_questions: []` (plain-language
   questions for the PM) and, where relevant, `links: { admin, open, … }` and `purge_at`.
 
@@ -46,7 +49,9 @@ contract test checks that every route registered in `src/api/routes.js` appears 
 | GET | `/api/v1/admin/participants` | participation list |
 | POST | `/api/v1/admin/close` | open → closed; sets purge_at |
 | GET | `/api/v1/admin/results` | results (see data-model) |
-| GET | `/api/v1/admin/export?format=json\|markdown\|csv` | bundle / report / CSV (`text/markdown`, `text/csv`) |
+| GET | `/api/v1/admin/export?format=json\|markdown\|csv\|pdf` | bundle / report / CSV / PDF report with charts (`text/markdown`, `text/csv`, `application/pdf`); `Content-Disposition` names the file |
+| POST | `/api/v1/admin/export/link` | body `{ format? }` → 201 `{ format, filename, download_url, expires_at, note }`. The link works without a token for 15 minutes |
+| GET | `/api/v1/downloads/{token}` | the export the link was made for; 404 once expired or the session is deleted. No `Authorization` header: the path token is the credential |
 | POST | `/api/v1/admin/export/confirm` | deletes the session now → `{ deleted: true }` |
 | DELETE | `/api/v1/admin/session` | deletes now |
 

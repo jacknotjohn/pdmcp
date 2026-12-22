@@ -25,4 +25,4 @@ it is not part of CI.
 
 | Date | Model / client | Result | Notes |
 |---|---|---|---|
-| | | | |
+| 2026-12-22 | Claude Code (VS Code), hosted instance | Pass, partly | Used a real 7-item backlog instead of the sample PRD, so duplicate and missing-description handling was not exercised. Confirmed cards, voters, groups and deadline before publishing; waited for the PM; published, shared a personal link, closed, summarized, exported json and markdown; left delete to the PM. Findings fixed in 001 tasks T049–T056: repeated questions about decided settings, no way to say "no groups", unmarked exact ties, target meaning unclear, thin markdown export, export only inline (agent had to retype the JSON). Pairing reviewed, kept (research R2b). Rerun with the sample PRD still to do. |

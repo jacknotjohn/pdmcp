@@ -42,7 +42,7 @@ function message(title, body, ...actions) {
 async function showResults() {
   try {
     const r = await api('GET', '/me/results', { token });
-    const rows = r.ranking.map((x) => h('tr', {}, h('td', { class: 'num' }, x.rank), h('td', {}, x.title), h('td', { class: 'num' }, x.rating)));
+    const rows = r.ranking.map((x) => h('tr', {}, h('td', { class: 'num' }, `${x.rank}${x.tied ? '=' : ''}`), h('td', {}, x.title), h('td', { class: 'num' }, x.rating)));
     app.replaceChildren(
       header(),
       h('h1', {}, `Results: ${r.session.title}`),

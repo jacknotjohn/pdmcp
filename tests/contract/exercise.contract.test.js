@@ -15,7 +15,7 @@ function fixture(ex) {
 
 for (const ex of listExercises()) {
   test(`${ex.type}: implements every interface method`, () => {
-    for (const m of ['defaultSettings', 'settingsWarnings', 'nextTask', 'parseResponse', 'progress', 'results', 'exportCsv', 'exportMarkdown']) {
+    for (const m of ['defaultSettings', 'settingsWarnings', 'nextTask', 'parseResponse', 'progress', 'results', 'exportCsv', 'exportMarkdown', 'exportPdf']) {
       assert.equal(typeof ex[m], 'function', m);
     }
     assert.equal(typeof ex.type, 'string');
@@ -57,7 +57,7 @@ for (const ex of listExercises()) {
     }
   });
 
-  test(`${ex.type}: results are deterministic and exports include every item`, () => {
+  test(`${ex.type}: results are deterministic and exports include every item`, async () => {
     const ctx = fixture(ex);
     const p = ctx.participants[0];
     for (let k = 0; k < 6; k++) {
@@ -66,9 +66,11 @@ for (const ex of listExercises()) {
       ctx.responses.push({ participant_id: p.id, task_key, data, created_at: '' });
     }
     assert.deepEqual(ex.results(ctx), ex.results(ctx));
+    // Same shape as services/results.js produces.
     const results = {
-      session: { status: 'open' },
-      totals: { participants: 1 },
+      session: { status: 'open', settings: ctx.session.settings, created_at: '2026-01-01T00:00:00.000Z', published_at: null, closed_at: null },
+      totals: { items: ctx.items.length, participants: 1, active_participants: 1, responses: ctx.responses.length },
+      participation: [{ participant_id: p.id, name: p.name, group: null, source: 'personal', answered: 6, target: ctx.session.settings.target }],
       exercise: ex.results(ctx),
       comments: [],
     };
@@ -78,5 +80,7 @@ for (const ex of listExercises()) {
       assert.ok(csv.includes(it.title), `csv missing ${it.title}`);
       assert.ok(md.includes(it.title), `markdown missing ${it.title}`);
     }
+    const pdf = await ex.exportPdf(ctx, results);
+    assert.ok(Buffer.isBuffer(pdf) && pdf.subarray(0, 5).toString() === '%PDF-', 'exportPdf must resolve to a PDF buffer');
   });
 }
