@@ -1,14 +1,12 @@
 <!--
 Sync Impact Report
-- Version change: (template) → 1.0.0
-- Principles defined: I. Agent-First Interfaces; II. LLM-Free Runtime; III. Warnings, Not Blockers;
-  IV. Frictionless Participation; V. The User Owns the Data; VI. Extensible Exercises;
-  VII. Test-Proven Behavior (NON-NEGOTIABLE); VIII. Simple, Public-Ready Stack
-- Added sections: Product Boundaries & Limits; Development Workflow & Quality Gates
+- Version change: 1.0.0 → 1.0.1 (PATCH: deployment-file wording only)
+- Modified principles: VIII. Simple, Public-Ready Stack: `railway.json` → `.railway/railway.ts`
+  (Railway's infrastructure-as-code file; Railway stops reading railway.json on 2027-01-01)
+- Added sections: none
 - Removed sections: none
 - Deferred TODOs: public product name (internal name "productprioritization" until decided)
 -->
-
 # productprioritization Constitution
 
 An open-source (MIT) hosted web service that lets product managers, and above all their AI
@@ -92,7 +90,7 @@ Rationale: "agent-friendly" is a claim that must be demonstrated, not asserted.
 ### VIII. Simple, Public-Ready Stack
 
 - Stack: Node.js + Express 5, vanilla JS/HTML/CSS front end, SQLite on a Railway volume,
-  Dockerfile + `railway.json`, `GET /health` returning `{"ok":true}`.
+  Dockerfile + `.railway/railway.ts`, `GET /health` returning `{"ok":true}`.
 - New runtime dependencies MUST be justified in the plan; no front-end framework or build step.
 - The repository is public: it MUST NOT contain secrets, personal paths, or personal setup.
   `AGENTS.md` MUST document architecture, running, testing, self-hosting and adding an exercise
@@ -124,4 +122,4 @@ principle, MINOR for adding a principle or materially expanding guidance, PATCH 
 Every plan MUST include a Constitution Check against these principles, and any deviation MUST be
 recorded with its justification in the plan's Complexity Tracking table.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-21
+**Version**: 1.0.1 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-22

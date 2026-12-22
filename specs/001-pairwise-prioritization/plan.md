@@ -49,7 +49,7 @@ dependencies
 | V. User owns the data | Export JSON/Markdown/CSV anytime; purge 30 days after close or on confirmed export; idle auto-close; Dockerfile for self-hosting | ✅ |
 | VI. Extensible exercises | `src/exercises/<type>/` plugins behind `src/exercises/index.js`; generic `responses` table; shared contract test suite | ✅ |
 | VII. Test-proven | Unit (parsers, ranking, pairing), contract (exercise interface, OpenAPI coverage), integration (API), e2e (MCP agent + Playwright voters + ranking recovery); gitleaks in CI | ✅ |
-| VIII. Simple, public-ready stack | Express 5, vanilla JS, SQLite, Dockerfile, `railway.json`, `/health`; AGENTS.md; no personal data | ✅ |
+| VIII. Simple, public-ready stack | Express 5, vanilla JS, SQLite, Dockerfile, `railway.json` (since replaced by `.railway/railway.ts`), `/health`; AGENTS.md; no personal data | ✅ |
 
 Post-design re-check: ✅ no violations; Complexity Tracking is empty.
 
@@ -112,7 +112,7 @@ public/
 tests/
 ├── unit/  contract/  integration/
 └── e2e/                     # Playwright: agent loop + voters
-Dockerfile  railway.json  .github/workflows/ci.yml  AGENTS.md  CLAUDE.md  README.md  LICENSE
+Dockerfile  .railway/railway.ts  .github/workflows/ci.yml  AGENTS.md  CLAUDE.md  README.md  LICENSE
 ```
 
 **Structure Decision**: a single project: one process serves API, MCP and static pages, matching
