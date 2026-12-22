@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Connect your agent · Product Prioritization</title>
+  <link rel="stylesheet" href="/css/site.css" />
+</head>
+<body>
+  <main class="wrap narrow">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">⇅</span>Product Prioritization</a>
+    </header>
+    <h1>Connect your agent</h1>
+    <p class="muted">Your own AI agent does the setup: it turns your material into cards, asks you about anything unclear, publishes the session and reads the results back to you. This service never calls an AI model itself.</p>
+
+    <div class="panel stack">
+      <h2>1. Add the MCP server</h2>
+      <p>Server URL (Streamable HTTP, no sign-in):</p>
+      <div id="mcp-url"></div>
+      <h3>Claude Code</h3>
+      <div id="claude-code"></div>
+      <h3>Claude (desktop or web)</h3>
+      <p class="small">Settings → Connectors → <em>Add custom connector</em>, then paste the server URL above.</p>
+      <h3>Other MCP clients (JSON config)</h3>
+      <div id="json-config"></div>
+      <p class="small muted">No MCP? Everything is also a plain REST API: <a id="openapi" href="/openapi.json">OpenAPI document</a>.</p>
+    </div>
+
+    <div class="panel stack">
+      <h2>2. Ask it to set up a session</h2>
+      <p>Paste this, then attach or paste your feature list, PRD or spreadsheet:</p>
+      <div id="prompt"></div>
+      <p class="small muted">Your agent will show you the cards and any warnings (likely duplicates, missing descriptions, a long session) and ask who should vote before it publishes anything.</p>
+    </div>
+  </main>
+  <script type="module" src="/js/connect.js"></script>
+</body>
+</html>

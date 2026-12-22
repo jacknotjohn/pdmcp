@@ -1,0 +1,118 @@
+# AGENTS.md
+
+Instructions for AI coding agents (Claude Code, Codex, Cursor and others) working on this
+repository, whether you are contributing here or running your own copy.
+
+## What this is
+
+A small web service that lets product managers, and especially their AI agents, run
+**collaborative prioritization** with stakeholders. The first exercise is **pairwise ranking**:
+people repeatedly pick the more important of two features, and a Bradley-Terry model turns the
+picks into a ranking (Elo-like ratings with 95% bands, overall and per group).
+
+Three ways in, one implementation:
+
+- **REST API** at `/api/v1`, described by `GET /openapi.json` (source of truth).
+- **MCP server** at `POST /mcp` (Streamable HTTP, stateless): tools mirror the API.
+- **Pages** in `public/`: landing, connect-your-agent, manual creator, admin, join, vote.
+
+The governing rules are in `.specify/memory/constitution.md`. Read it before changing behavior.
+The short version:
+
+1. **Agent-first.** Everything is in the API; the MCP tools and pages are thin layers over
+   `src/services`. The UI never does something the API can't.
+2. **No LLM calls in the service.** The calling agent turns messy material into cards and
+   summarizes results. The service offers templates, schemas and deterministic parsers.
+3. **Warnings, not blockers.** Only hard limits reject (3–60 cards, 100 participants, rate limits).
+4. **No accounts.** Capability links: admin, open and personal tokens (256-bit, stored hashed,
+   carried in URL fragments or `Authorization: Bearer`, never logged).
+5. **The user owns the data.** Export anytime. Closed sessions are purged after 30 days.
+6. **Pluggable exercises.** Session → Participants → Items → exercise type.
+
+## Run it
+
+Requires Node.js 22+ (CI and Docker use 24).
+
+```bash
+npm install
+npm start                       # http://localhost:3000, data in ./data
+npm test                        # unit + contract + integration (node --test)
+npx playwright install chromium # once
+npm run e2e                     # MCP agent loop + browser voters
+```
+
+Environment variables (all optional):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `3000` | HTTP port |
+| `DATA_DIR` | `./data` | Where the SQLite file lives (mount a volume here) |
+| `PUBLIC_BASE_URL` | request host | Base for generated links, e.g. `https://pp.example.com` |
+| `REPO_URL` | this repo | "Do it yourself" link on the landing page |
+| `RATE_LIMIT_CREATE_PER_HOUR` | `30` | Session creations and open-link joins per IP |
+| `RATE_LIMIT_VOTE_PER_MIN` | `120` | Votes and comments per IP |
+| `RATE_LIMIT_GENERAL_PER_MIN` | `600` | All other API calls per IP |
+| `RATE_LIMIT_DISABLED` | unset | `1` disables rate limits (tests only) |
+| `PAIRING_SEED` | unset | Fixed seed makes pair selection reproducible (tests) |
+
+## Self-host
+
+```bash
+docker build -t productprioritization .
+docker run -p 3000:3000 -v pp-data:/data productprioritization
+```
+
+On Railway: the repo has `railway.json` (Dockerfile builder, `/health` check). Add a volume
+mounted at `/data`, and set `PUBLIC_BASE_URL` once you have a domain.
+
+## Layout
+
+```text
+src/
+  server.js           entry: config, db, app, maintenance timer
+  app.js              express app factory (tests use it directly)
+  config.js  db.js    env parsing; SQLite + migrations (PRAGMA user_version)
+  lib/                tokens, errors (ApiError + codes), seeded rng, csv
+  domain/             import parsers, card template, warnings + duplicate detection, limits
+  exercises/          registry + one folder per exercise type
+    pairwise/         bradleyTerry.js (MM fit), pairing.js (adaptive pairs), index.js
+  services/           sessions, voting, results/exports, maintenance (the real logic)
+  api/                routes.js (ROUTES table), auth.js (bearer tokens), openapi.js
+  mcp/server.js       MCP tools + server instructions
+public/               static pages; js/api.js is the shared fetch/DOM helper
+tests/                unit/ contract/ integration/ (node --test), e2e/ (Playwright)
+specs/                Spec Kit specs, plans, contracts and tasks per feature
+```
+
+## Conventions
+
+- ES modules, no build step, no front-end framework. Keep runtime dependencies to a minimum and
+  justify new ones in the feature's plan.
+- Errors: throw `ApiError(code, message)` from `src/lib/errors.js`. Messages tell the caller
+  what to change. Never include tokens in messages or logs.
+- Agent-facing responses include `warnings` (`{code, severity, message, items, suggestion}`) and
+  `suggested_questions` (plain-language questions an agent can put to its PM).
+- **When you change the API**, update `ROUTES` in `src/api/routes.js`, `src/api/openapi.js`, the
+  MCP tool in `src/mcp/server.js`, and the contract in `specs/<feature>/contracts/`. The contract
+  tests fail if routes, OpenAPI and MCP tools drift apart.
+- Tests must stay deterministic: use `PAIRING_SEED` / `createRng(seed)`, never `Math.random`
+  in assertions.
+
+## Adding an exercise type (e.g. collaborative RICE)
+
+1. Create `src/exercises/<type>/index.js` implementing the interface in
+   `src/exercises/index.js` (see `specs/001-pairwise-prioritization/contracts/exercise-interface.md`):
+   `defaultSettings`, `settingsWarnings`, `nextTask`, `parseResponse`, `progress`, `results`,
+   `exportCsv`, `exportMarkdown`.
+2. Store answers through the generic `responses` table: `task_key` is unique per participant
+   (for RICE, the item id), and `data` is your JSON payload.
+3. Register it in `src/exercises/index.js`. `tests/contract/exercise.contract.test.js` runs
+   against every registered type automatically. Make it pass.
+4. Teach `public/js/vote.js` to render your task `type`, and add any settings to the OpenAPI
+   document and the MCP `create_session` schema.
+5. Do not branch on exercise type in session, item or participant code.
+
+## Working on this repo with Spec Kit
+
+New features follow `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` →
+`/speckit-implement` on a numbered branch (`002-…`). The skills live in `.claude/skills/`.

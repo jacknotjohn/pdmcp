@@ -1,0 +1,29 @@
+{
+  "name": "productprioritization",
+  "version": "0.1.0",
+  "description": "Collaborative product prioritization that AI agents can set up: pairwise comparisons ranked with Bradley-Terry.",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --test-concurrency=1 \"tests/unit/*.test.js\" \"tests/contract/*.test.js\" \"tests/integration/*.test.js\"",
+    "e2e": "playwright test --trace off"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  },
+  "allowScripts": {
+    "better-sqlite3": false
+  }
+}

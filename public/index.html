@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Product Prioritization: rank features together</title>
+  <meta name="description" content="Your team compares features two at a time; you get a defensible ranking. Set it up with your AI agent in a minute." />
+  <link rel="stylesheet" href="/css/site.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">⇅</span>Product Prioritization</a>
+      <a class="small" href="/openapi.json">API</a>
+    </header>
+
+    <section class="hero">
+      <h1>Rank features together, two at a time.</h1>
+      <p class="lead">Stakeholders across your team pick the more important of two features, over and over. Their choices become a stack ranking with confidence bands, broken down by team, plus the reasons they gave.</p>
+    </section>
+
+    <section class="choices" aria-label="Get started">
+      <a class="choice primary-choice" href="/connect">
+        <h2>Set up via the prioritization agent</h2>
+        <p class="muted">Connect your own AI agent (Claude, or any MCP client). Hand it your PRD, spreadsheet or list; it builds the cards, checks them with you, and shares the links.</p>
+        <div class="go">Connect your agent →</div>
+      </a>
+      <a class="choice" id="diy" href="https://github.com/jacknotjohn/ProductPrioritization" rel="noopener">
+        <h2>Do it yourself</h2>
+        <p class="muted">It is open source (MIT). Run your own copy with one Docker command, or build on it. The repository includes instructions for your coding agent.</p>
+        <div class="go">Go to the GitHub repository →</div>
+      </a>
+    </section>
+    <p class="center"><a href="/create">or create a session by hand</a></p>
+
+    <section class="steps" aria-label="How it works">
+      <div class="step"><strong>1. Cards</strong><br /><span class="muted small">Your features become short cards. Duplicates and vague cards are flagged before anyone votes.</span></div>
+      <div class="step"><strong>2. Compare</strong><br /><span class="muted small">Each person answers about 1.5× as many pairs as there are cards, on any device. No accounts.</span></div>
+      <div class="step"><strong>3. Ranking</strong><br /><span class="muted small">A Bradley-Terry model (the math behind Elo) ranks everything, by team too. You keep the data.</span></div>
+    </section>
+
+    <footer class="site">Open source under the MIT license. Sessions are temporary: export your results, and closed sessions are deleted after 30 days.</footer>
+  </main>
+  <script type="module">
+    fetch('/api/v1/site').then((r) => r.json()).then((s) => { if (s.repo_url) document.getElementById('diy').href = s.repo_url; }).catch(() => {});
+  </script>
+</body>
+</html>

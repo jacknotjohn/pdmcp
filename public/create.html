@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Create a session · Product Prioritization</title>
+  <link rel="stylesheet" href="/css/site.css" />
+</head>
+<body>
+  <main class="wrap narrow">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">⇅</span>Product Prioritization</a>
+      <a class="small" href="/connect">Use an agent instead</a>
+    </header>
+    <h1>Create a session by hand</h1>
+    <p class="muted">Paste your features in almost any shape: a bulleted list, one per line, CSV with a <code>title</code> column, or JSON. You'll see the cards and any warnings before anything is saved.</p>
+
+    <form id="paste" class="panel">
+      <div class="field">
+        <label for="content">Features</label>
+        <textarea id="content" rows="10" required placeholder="- Dark mode: easier on the eyes at night&#10;- SSO with Okta: enterprise sign-in&#10;- Bulk edit for invoices"></textarea>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" type="submit">Preview cards</button>
+        <span class="hint" id="detected"></span>
+      </div>
+      <p class="error-box" id="paste-error" role="alert"></p>
+    </form>
+
+    <section id="preview" class="hidden">
+      <div class="panel">
+        <h2>Cards <span class="muted small" id="count"></span></h2>
+        <div id="warnings" class="stack"></div>
+        <ul class="items-list" id="cards" style="margin-top:12px"></ul>
+      </div>
+
+      <form id="settings" class="panel">
+        <h2>Settings</h2>
+        <div class="field"><label for="title">Session title</label><input type="text" id="title" maxlength="120" required placeholder="e.g. Q3 roadmap candidates" /></div>
+        <div class="grid-2" style="margin-top:14px">
+          <div><label for="groups">Groups <span class="hint">(optional, comma-separated)</span></label><input type="text" id="groups" placeholder="Engineering, Sales, Design" /></div>
+          <div><label for="target">Comparisons per person <span class="hint">(blank = default)</span></label><input type="number" id="target" min="1" max="1000" /></div>
+        </div>
+        <div class="grid-2" style="margin-top:14px">
+          <div><label for="deadline">Deadline <span class="hint">(optional)</span></label><input type="datetime-local" id="deadline" /></div>
+          <div><label><input type="checkbox" id="share" /> Show results to participants after closing</label></div>
+        </div>
+        <p class="error-box" id="create-error" role="alert"></p>
+        <div class="row"><button class="btn primary" type="submit">Create draft</button><span class="hint">Nobody can vote until you publish it.</span></div>
+      </form>
+    </section>
+  </main>
+  <script type="module" src="/js/create.js"></script>
+</body>
+</html>
