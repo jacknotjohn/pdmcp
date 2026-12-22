@@ -62,8 +62,20 @@ docker build -t productprioritization .
 docker run -p 3000:3000 -v pp-data:/data productprioritization
 ```
 
-On Railway: the repo has `railway.json` (Dockerfile builder, `/health` check). Add a volume
-mounted at `/data`, and set `PUBLIC_BASE_URL` once you have a domain.
+On Railway:
+
+1. Create a service from your fork, using the Dockerfile builder with health check path `/health`.
+2. Attach a volume mounted at `/data`.
+3. Set the variable `RAILWAY_RUN_UID=0`. Railway mounts volumes owned by root and the image runs
+   as the unprivileged `node` user, so without this the app can't create its database
+   (`SQLITE_CANTOPEN`).
+4. Set `PUBLIC_BASE_URL` to the service's domain, so generated links use it.
+
+The hosted instance's Railway setup lives in `.railway/railway.ts` (Railway's
+infrastructure-as-code format, which replaced `railway.json`). Preview changes with
+`railway config plan` and apply them with `railway config apply`; deploys don't apply it
+automatically. Never drop the volume from that file: apply treats a missing volume as a delete.
+If you're on a fork, `railway config pull` imports your own project into the file instead.
 
 ## Layout
 
