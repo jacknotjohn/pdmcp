@@ -60,7 +60,7 @@ async function main() {
     h('div', { class: 'row', style: 'margin-top:16px' }, h('button', { class: 'btn primary', type: 'submit' }, 'Start comparing')),
   );
   app.replaceChildren(
-    h('header', { class: 'topbar' }, h('span', { class: 'brand' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, '⇅'), 'Product Prioritization')),
+    h('header', { class: 'topbar' }, h('span', { class: 'brand' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, '⇅'), 'PdMCP')),
     h('h1', {}, info.title),
     h(
       'p',

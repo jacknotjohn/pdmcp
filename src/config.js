@@ -14,7 +14,7 @@ export function loadConfig(overrides = {}) {
     port: int('PORT', 3000),
     dataDir: path.resolve(env.DATA_DIR || './data'),
     publicBaseUrl: (env.PUBLIC_BASE_URL || '').replace(/\/+$/, '') || null,
-    repoUrl: env.REPO_URL || 'https://github.com/jacknotjohn/ProductPrioritization',
+    repoUrl: env.REPO_URL || 'https://github.com/jacknotjohn/pdmcp',
     rateLimits: {
       disabled: env.RATE_LIMIT_DISABLED === '1',
       createPerHour: int('RATE_LIMIT_CREATE_PER_HOUR', 30),

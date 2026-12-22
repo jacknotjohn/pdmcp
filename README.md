@@ -1,4 +1,7 @@
-# Product Prioritization
+# PdMCP
+
+Product-management exercises your AI agent can run for you, over MCP. The first is collaborative
+feature prioritization; collaborative RICE scoring is next.
 
 **Rank features together, two at a time.** Stakeholders across a team repeatedly pick the more
 important of two features. Their choices become a stack ranking with confidence bands, broken
@@ -17,7 +20,7 @@ instance has copy-paste config for Claude Code, Claude and other MCP clients, pl
 prompt.
 
 ```bash
-claude mcp add --transport http prioritization https://<your-instance>/mcp
+claude mcp add --transport http pdmcp https://<your-instance>/mcp
 ```
 
 Prefer plain HTTP? Everything is a REST API, documented at `/openapi.json`.
@@ -41,8 +44,8 @@ Prefer plain HTTP? Everything is a REST API, documented at `/openapi.json`.
 ## Run your own
 
 ```bash
-docker build -t productprioritization .
-docker run -p 3000:3000 -v pp-data:/data productprioritization
+docker build -t pdmcp .
+docker run -p 3000:3000 -v pdmcp-data:/data pdmcp
 ```
 
 Or `npm install && npm start` with Node.js 22+. Developing with an AI coding agent? Point it at

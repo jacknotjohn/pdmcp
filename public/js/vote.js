@@ -12,7 +12,7 @@ function header() {
   return h(
     'header',
     { class: 'topbar' },
-    h('span', { class: 'brand' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, '⇅'), 'Product Prioritization'),
+    h('span', { class: 'brand' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, '⇅'), 'PdMCP'),
     h('span', { class: 'small muted' }, [me.name, me.group].filter(Boolean).join(' · ')),
   );
 }

@@ -187,7 +187,7 @@ test('landing page offers three equal options with their tradeoffs', async ({ pa
   await expect(page.getByRole('link', { name: 'Create a session' })).toHaveAttribute('href', '/create');
   await expect(page.getByRole('link', { name: 'Go to GitHub' })).toHaveAttribute('href', /github\.com/);
   await page.getByRole('link', { name: 'Connect your agent' }).click();
-  await expect(page.getByText(/claude mcp add --transport http prioritization http:\/\/127\.0\.0\.1:\d+\/mcp/)).toBeVisible();
+  await expect(page.getByText(/claude mcp add --transport http pdmcp http:\/\/127\.0\.0\.1:\d+\/mcp/)).toBeVisible();
   await page.goto('/');
   await page.getByRole('link', { name: 'Create a session' }).click();
   await expect(page.getByRole('heading', { name: 'Create a session by hand' })).toBeVisible();

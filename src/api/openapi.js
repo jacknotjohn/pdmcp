@@ -72,7 +72,7 @@ export function openApiDocument(baseUrl) {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'productprioritization API',
+      title: 'PdMCP API',
       version: '0.1.0',
       description:
         'Collaborative pairwise feature prioritization for PMs and their AI agents. The same capabilities are available as MCP tools at /mcp. Tokens are capability links: keep admin tokens secret.',

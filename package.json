@@ -1,7 +1,7 @@
 {
-  "name": "productprioritization",
+  "name": "pdmcp",
   "version": "0.1.0",
-  "description": "Collaborative product prioritization that AI agents can set up: pairwise comparisons ranked with Bradley-Terry.",
+  "description": "PdMCP: product-management exercises your AI agent can run over MCP. First: collaborative feature prioritization, pairwise comparisons ranked with Bradley-Terry.",
   "license": "MIT",
   "type": "module",
   "main": "src/server.js",

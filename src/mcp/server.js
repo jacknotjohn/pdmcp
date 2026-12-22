@@ -53,7 +53,7 @@ const fail = (err) => {
 };
 
 export function buildMcpServer(services, baseUrl) {
-  const server = new McpServer({ name: 'productprioritization', version: '0.1.0' }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'pdmcp', version: '0.1.0' }, { instructions: INSTRUCTIONS });
 
   const admin = (token) => {
     const s = services.sessions.findByAdminToken(token);

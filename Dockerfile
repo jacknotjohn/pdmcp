@@ -1,4 +1,4 @@
-# productprioritization: one small Node service. Data lives in /data (mount a volume there).
+# PdMCP: one small Node service. Data lives in /data (mount a volume there).
 FROM node:24-slim
 ENV NODE_ENV=production \
     PORT=3000 \

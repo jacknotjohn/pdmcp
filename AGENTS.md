@@ -58,8 +58,8 @@ Environment variables (all optional):
 ## Self-host
 
 ```bash
-docker build -t productprioritization .
-docker run -p 3000:3000 -v pp-data:/data productprioritization
+docker build -t pdmcp .
+docker run -p 3000:3000 -v pdmcp-data:/data pdmcp
 ```
 
 On Railway:

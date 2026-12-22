@@ -21,7 +21,7 @@ const timer = setInterval(maintain, config.maintenanceIntervalMs);
 timer.unref();
 
 const server = app.listen(config.port, () => {
-  console.log(`productprioritization listening on :${config.port} (data: ${config.dataDir})`);
+  console.log(`PdMCP listening on :${config.port} (data: ${config.dataDir})`);
 });
 
 for (const sig of ['SIGTERM', 'SIGINT']) {

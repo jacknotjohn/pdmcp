@@ -1,6 +1,6 @@
 # MCP tools contract (`POST /mcp`, Streamable HTTP, stateless)
 
-Server name `productprioritization`. Every tool returns JSON text content mirroring the REST
+Server name `pdmcp`. Every tool returns JSON text content mirroring the REST
 response, and errors come back as tool errors carrying the REST error code. Tools that act on a
 session take `admin_token`.
 

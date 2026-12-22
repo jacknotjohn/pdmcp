@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build image and check /health
         run: |
-          docker build -t productprioritization .
-          docker run -d --name pp -p 3000:3000 productprioritization
+          docker build -t pdmcp .
+          docker run -d --name pp -p 3000:3000 pdmcp
           for i in $(seq 1 20); do curl -fs localhost:3000/health && exit 0; sleep 1; done
           docker logs pp; exit 1

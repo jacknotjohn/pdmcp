@@ -30,7 +30,7 @@ function headerView(s) {
     h(
       'header',
       { class: 'topbar' },
-      h('a', { class: 'brand', href: '/' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, '⇅'), 'Product Prioritization'),
+      h('a', { class: 'brand', href: '/' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, '⇅'), 'PdMCP'),
       h('span', { class: `badge ${s.status}` }, s.status),
     ),
     h('h1', {}, s.title),

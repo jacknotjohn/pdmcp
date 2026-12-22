@@ -31,7 +31,7 @@ Expected: all green. The e2e test prints the recovered ranking and the warnings 
 
 ## Connect an agent (MCP)
 
-Claude Code: `claude mcp add --transport http prioritization http://localhost:3000/mcp`. Then ask
+Claude Code: `claude mcp add --transport http pdmcp http://localhost:3000/mcp`. Then ask
 it: "Set up a prioritization session for these features: …". See `/connect` for other clients.
 
 ## Live-agent smoke test (manual, not CI)
@@ -43,6 +43,6 @@ with no duplicate cards. Record the result in `docs/smoke-test-log.md`.
 ## Self-host
 
 ```bash
-docker build -t productprioritization .
-docker run -p 3000:3000 -v pp-data:/data productprioritization
+docker build -t pdmcp .
+docker run -p 3000:3000 -v pdmcp-data:/data pdmcp
 ```

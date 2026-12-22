@@ -332,4 +332,6 @@ purged 30 days after closing.
 - Results polling is sufficient; no push notifications or webhooks in this feature.
 - Out of scope: collaborative RICE (feature 002), webhooks, a hosted AI agent (possible future paid
   option), accounts, and direct writes to third-party storage.
-- Public product name is undecided; the internal name is "productprioritization".
+- Public name: **PdMCP** (decided 2026-12-22). A few internal identifiers keep the earlier name
+  "productprioritization" so existing data and exports stay valid: the database file name, the
+  export bundle's `format` id and the Railway project name.

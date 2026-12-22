@@ -47,7 +47,7 @@ const fmtDate = (iso) => (iso ? new Date(iso).toISOString().replace('T', ' ').sl
  * @returns {Promise<Buffer>}
  */
 export function buildPdfReport(ctx, results) {
-  const doc = new PDFDocument({ ...PAGE, bufferPages: true, info: { Title: winAnsi(ctx.session.title), Creator: 'productprioritization' } });
+  const doc = new PDFDocument({ ...PAGE, bufferPages: true, info: { Title: winAnsi(ctx.session.title), Creator: 'PdMCP' } });
   const chunks = [];
   doc.on('data', (c) => chunks.push(c));
   const done = new Promise((resolve, reject) => {

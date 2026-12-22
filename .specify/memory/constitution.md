@@ -1,13 +1,11 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 1.0.1 (PATCH: deployment-file wording only)
-- Modified principles: VIII. Simple, Public-Ready Stack: `railway.json` → `.railway/railway.ts`
-  (Railway's infrastructure-as-code file; Railway stops reading railway.json on 2027-01-01)
+- Version change: 1.0.1 → 1.0.2 (PATCH: name only)
+- Modified: title uses the public name PdMCP
 - Added sections: none
 - Removed sections: none
-- Deferred TODOs: public product name (internal name "productprioritization" until decided)
--->
-# productprioritization Constitution
+- Deferred TODOs: none (public name decided 2026-12-22)
+--># PdMCP Constitution
 
 An open-source (MIT) hosted web service that lets product managers, and above all their AI
 agents, run collaborative product-management exercises with stakeholders. The first exercise is
@@ -122,4 +120,4 @@ principle, MINOR for adding a principle or materially expanding guidance, PATCH 
 Every plan MUST include a Constitution Check against these principles, and any deviation MUST be
 recorded with its justification in the plan's Complexity Tracking table.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-22
+**Version**: 1.0.2 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-22

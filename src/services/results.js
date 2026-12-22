@@ -145,7 +145,7 @@ export function createResultsService(db, config) {
       if (format === 'markdown') return { contentType: 'text/markdown; charset=utf-8', body: ex.exportMarkdown(ctx, results) };
       if (format === 'csv') return { contentType: 'text/csv; charset=utf-8', body: ex.exportCsv(ctx, results) };
       const bundle = {
-        format: 'productprioritization.export',
+        format: 'productprioritization.export', // pre-rename id, kept so existing exports stay recognizable
         version: 1,
         exported_at: nowIso(),
         note: 'Complete, self-contained record of this session. Store it in your own system; the hosted copy is temporary.',

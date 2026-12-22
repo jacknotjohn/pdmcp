@@ -65,6 +65,7 @@ const MIGRATIONS = [
   `,
 ];
 
+// The file name predates the PdMCP name; kept so existing deployments find their data.
 export function openDatabase(dataDir, filename = 'productprioritization.sqlite') {
   fs.mkdirSync(dataDir, { recursive: true });
   const db = new Database(path.join(dataDir, filename));

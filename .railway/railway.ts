@@ -14,7 +14,7 @@ export default defineRailway(() => {
     sizeMB: 5000,
   });
   const web = service("web", {
-    source: github("jacknotjohn/ProductPrioritization", { branch: "main", checkSuites: false }),
+    source: github("jacknotjohn/pdmcp", { branch: "main", checkSuites: false }),
     build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
     healthcheck: "/health",
     healthcheckTimeout: 30,
@@ -22,6 +22,7 @@ export default defineRailway(() => {
     volumeMounts: { "/data": webVolume },
   });
 
+  // The Railway project keeps its pre-rename name.
   return project("productprioritization", {
     variables: { managed: false },
     resources: [web, webVolume],
