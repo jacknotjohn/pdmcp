@@ -30,6 +30,7 @@ export function itemFromRow(row) {
     position: row.position,
     created_at: row.created_at,
     removed_at: row.removed_at,
+    data: row.data ? JSON.parse(row.data) : {},
   };
 }
 

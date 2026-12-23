@@ -1,8 +1,8 @@
 // Sessions, items and participants: creation, editing, validation, publishing, closing, deletion.
 import { ApiError, invalid } from '../lib/errors.js';
 import { newId, newToken, hashToken } from '../lib/tokens.js';
-import { DEFAULT_EXERCISE, getExercise } from '../exercises/index.js';
-import { LIMITS, RETENTION_DAYS, defaultTarget } from '../domain/limits.js';
+import { DEFAULT_EXERCISE, getExercise, listExercises } from '../exercises/index.js';
+import { LIMITS, RETENTION_DAYS, SOFT, defaultTarget } from '../domain/limits.js';
 import { normalizeCards, isHttpUrl } from '../domain/import.js';
 import { itemWarnings, sessionWarnings, suggestedQuestions } from '../domain/warnings.js';
 import { addDays, deriveToken, exerciseFor, itemFromRow, loadContext, nowIso, sessionFromRow } from './context.js';
@@ -16,12 +16,17 @@ function cleanTitle(title) {
   return t;
 }
 
-/** Validate and merge settings. `itemCount` drives the default target while it is automatic. */
-export function normalizeSettings(input = {}, itemCount = 0, existing = null) {
+const targetFor = (ex, itemCount) => (ex ? ex.defaultSettings(itemCount).target : defaultTarget(itemCount));
+
+/**
+ * Validate and merge settings. `itemCount` drives the default target while it is automatic.
+ * `ex` (the exercise) supplies the default target and validates its own block, settings[ex.type].
+ */
+export function normalizeSettings(input = {}, itemCount = 0, existing = null, ex = null) {
   if (input === null || typeof input !== 'object' || Array.isArray(input)) throw invalid('"settings" must be an object.');
   const s = existing
     ? { ...existing }
-    : { groups: [], target: defaultTarget(itemCount), target_auto: true, results_visibility: 'admin', deadline: null };
+    : { groups: [], target: targetFor(ex, itemCount), target_auto: true, results_visibility: 'admin', deadline: null };
   // groups_chosen / deadline_chosen: the creator set these on purpose (even to "none"), so the
   // service stops warning and asking about them.
   if (input.groups !== undefined) s.groups_chosen = true;
@@ -49,7 +54,7 @@ export function normalizeSettings(input = {}, itemCount = 0, existing = null) {
   } else if (input.target === null) {
     s.target_auto = true;
   }
-  if (s.target_auto) s.target = defaultTarget(itemCount);
+  if (s.target_auto) s.target = targetFor(ex, itemCount);
   if (input.results_visibility !== undefined) {
     if (!VISIBILITY.includes(input.results_visibility)) throw invalid(`"results_visibility" must be one of ${VISIBILITY.join(', ')}.`);
     s.results_visibility = input.results_visibility;
@@ -62,10 +67,15 @@ export function normalizeSettings(input = {}, itemCount = 0, existing = null) {
       s.deadline = new Date(t).toISOString();
     }
   }
+  if (ex?.normalizeSettings) s[ex.type] = ex.normalizeSettings(input[ex.type], existing?.[ex.type], { groups: s.groups, itemCount });
   return s;
 }
 
-function cardsFromInput(items) {
+/**
+ * Cards from API input. With an exercise that keeps per-card data (ex.normalizeItemData), each
+ * card's `known` values are validated into `data`; other exercises ignore `known`.
+ */
+function cardsFromInput(items, ex = null) {
   if (items === undefined || items === null) return { cards: [], notes: [] };
   if (!Array.isArray(items)) throw invalid('"items" must be an array of cards ({ title, description?, link? }).');
   const raw = items.map((it) =>
@@ -73,6 +83,12 @@ function cardsFromInput(items) {
   );
   const { items: cards, notesByIndex, skipped } = normalizeCards(raw);
   if (skipped) throw invalid(`${skipped} card(s) have no title. Every card needs a title.`);
+  if (ex?.normalizeItemData) {
+    items.forEach((it, i) => {
+      const data = ex.normalizeItemData(it && typeof it === 'object' ? it.known : undefined, {});
+      if (Object.keys(data).length) cards[i].data = data;
+    });
+  }
   return { cards, notes: notesByIndex };
 }
 
@@ -85,7 +101,7 @@ export function createSessionService(db, config) {
     countActive: db.prepare('SELECT COUNT(*) n FROM items WHERE session_id = ? AND removed_at IS NULL'),
     maxPos: db.prepare('SELECT COALESCE(MAX(position), -1) p FROM items WHERE session_id = ?'),
     insertItem: db.prepare(
-      'INSERT INTO items (id, session_id, title, description, link, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO items (id, session_id, title, description, link, position, created_at, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     ),
     countParticipants: db.prepare('SELECT COUNT(*) n FROM participants WHERE session_id = ?'),
     touch: db.prepare('UPDATE sessions SET last_activity_at = ? WHERE id = ?'),
@@ -104,7 +120,7 @@ export function createSessionService(db, config) {
   function refreshAutoTarget(session) {
     if (!session.settings.target_auto) return;
     const n = q.countActive.get(session.id).n;
-    const target = defaultTarget(n);
+    const target = targetFor(exerciseFor(session), n);
     if (target !== session.settings.target) {
       session.settings.target = target;
       q.saveSettings.run(JSON.stringify(session.settings), nowIso(), session.id);
@@ -146,10 +162,29 @@ export function createSessionService(db, config) {
         participantCount,
         status: session.status,
         openLinkEnabled: session.open_link_enabled,
+        longSessionTarget: ex.longSessionTarget === undefined ? SOFT.longSessionTarget : ex.longSessionTarget,
       }),
       ...ex.settingsWarnings({ settings: session.settings, items, participantCount }),
     ];
     return { warnings, items, participantCount, setup };
+  }
+
+  /** Unanswered setup questions (structured) and the plain-text questions for the agent to relay. */
+  function questionsFor(session, warnings, items, participantCount) {
+    const ex = exerciseFor(session);
+    const setupQuestions = session.status === 'draft' && ex.setupQuestions ? ex.setupQuestions(session, items).filter((x) => !x.answered) : [];
+    const suggested = [
+      ...setupQuestions.map((x) => `${x.question} Options: ${x.options.map((o) => `${o.label}${o.default ? ' (default)' : ''}`).join('; ')}.`),
+      ...(ex.warningQuestions ? ex.warningQuestions(warnings) : []),
+      ...suggestedQuestions(warnings, {
+        status: session.status,
+        hasParticipants: participantCount > 0,
+        settings: session.settings,
+        // Exercises with their own setup questions keep the agent's list short (FR-203).
+        standing: !ex.setupQuestions,
+      }),
+    ];
+    return { setup_questions: setupQuestions, suggested_questions: suggested };
   }
 
   /** Plain-language statements of what is already decided, for the agent to read back to its PM. */
@@ -163,9 +198,14 @@ export function createSessionService(db, config) {
     const more = people.length > 10 ? ` and ${people.length - 10} more` : '';
     lines.push(people.length ? `Personal links: ${people.length} (${names.join(', ')}${more})` : 'Personal links: none yet');
     lines.push(session.open_link_enabled ? 'Open link: on (anyone with it can join and pick a group)' : 'Open link: off');
-    lines.push(
-      `Comparisons per person: ${st.target}${st.target_auto ? ' (default, about 1.5x the cards)' : ''}. This is a suggested minimum, not a cap: people may keep going, and extra answers only add evidence.`,
-    );
+    const ex = exerciseFor(session);
+    if (ex.describeTarget) lines.push(ex.describeTarget(st));
+    else {
+      lines.push(
+        `Comparisons per person: ${st.target}${st.target_auto ? ' (default, about 1.5x the cards)' : ''}. This is a suggested minimum, not a cap: people may keep going, and extra answers only add evidence.`,
+      );
+    }
+    if (ex.describeSetup) lines.push(...ex.describeSetup(session, activeItems(session.id)));
     if (st.deadline) lines.push(`Deadline: ${st.deadline} (voting closes automatically)`);
     else lines.push(st.deadline_chosen ? 'Deadline: none (you close voting yourself)' : 'Deadline: not set yet (you close voting yourself)');
     lines.push(st.results_visibility === 'admin' ? 'Results: visible to you (the admin) only' : 'Results: shared with participants after voting closes');
@@ -203,12 +243,12 @@ export function createSessionService(db, config) {
         last_activity_at: session.last_activity_at,
         purge_at: session.purge_at,
         counts: { items: items.length, removed_items: removed, participants: participantCount, responses },
-        items: items.map(({ id, title, description, link }) => ({ id, title, description, link })),
+        items: items.map(({ id, title, description, link, data }) => ({ id, title, description, link, ...(data?.known ? { known: data.known } : {}) })),
       },
       links: links(baseUrl, adminToken, session),
       current_setup: setup,
       warnings,
-      suggested_questions: suggestedQuestions(warnings, { status: session.status, hasParticipants: participantCount > 0, settings: session.settings }),
+      ...questionsFor(session, warnings, items, participantCount),
     };
   }
 
@@ -218,7 +258,7 @@ export function createSessionService(db, config) {
     const ids = [];
     for (const c of cards) {
       const id = newId();
-      q.insertItem.run(id, sessionId, c.title, c.description || '', c.link || null, ++pos, now);
+      q.insertItem.run(id, sessionId, c.title, c.description || '', c.link || null, ++pos, now, c.data ? JSON.stringify(c.data) : null);
       ids.push(id);
     }
     return ids;
@@ -253,12 +293,19 @@ export function createSessionService(db, config) {
       if (!body || typeof body !== 'object') throw invalid('Send a JSON object with at least a "title".');
       const title = cleanTitle(body.title);
       const type = body.exercise_type || DEFAULT_EXERCISE;
-      if (!getExercise(type)) throw invalid(`Unknown "exercise_type" "${type}". Available: pairwise.`);
-      const { cards, notes } = cardsFromInput(body.items);
+      const ex = getExercise(type);
+      if (!ex) throw invalid(`Unknown "exercise_type" "${type}". Available: ${listExercises().map((e) => e.type).join(', ')}.`);
+      const { cards, notes } = cardsFromInput(body.items, ex);
+      if (body.copy_cards_from !== undefined && body.copy_cards_from !== null) {
+        // Research R8: the source's admin token proves the caller may read its cards.
+        const source = sessionFromRow(q.byAdmin.get(hashToken(String(body.copy_cards_from))));
+        if (!source) throw invalid('"copy_cards_from" must be the admin token of an existing session.');
+        for (const it of activeItems(source.id)) cards.push({ title: it.title, description: it.description, link: it.link });
+      }
       if (cards.length > LIMITS.maxItems) {
         throw new ApiError('LIMIT_ITEMS', `A session can have at most ${LIMITS.maxItems} cards; you sent ${cards.length}. Trim the list.`);
       }
-      const settings = normalizeSettings(body.settings || {}, cards.length);
+      const settings = normalizeSettings(body.settings || {}, cards.length, null, ex);
       const adminToken = newToken();
       const id = newId();
       const now = nowIso();
@@ -302,7 +349,7 @@ export function createSessionService(db, config) {
       }
       if (body.settings !== undefined) {
         sets.push('settings = ?');
-        args.push(JSON.stringify(normalizeSettings(body.settings, n, session.settings)));
+        args.push(JSON.stringify(normalizeSettings(body.settings, n, session.settings, exerciseFor(session))));
       }
       if (body.open_link_enabled !== undefined) {
         sets.push('open_link_enabled = ?');
@@ -325,13 +372,13 @@ export function createSessionService(db, config) {
         blocking,
         current_setup: setup,
         warnings,
-        suggested_questions: suggestedQuestions(warnings, { status: session.status, hasParticipants: participantCount > 0, settings: session.settings }),
+        ...questionsFor(session, warnings, items, participantCount),
       };
     },
 
     addItems(session, body) {
       requireNotClosed(session);
-      const { cards, notes } = cardsFromInput(body?.items);
+      const { cards, notes } = cardsFromInput(body?.items, exerciseFor(session));
       if (!cards.length) throw invalid('"items" must contain at least one card.');
       const n = q.countActive.get(session.id).n;
       if (n + cards.length > LIMITS.maxItems) {
@@ -340,7 +387,10 @@ export function createSessionService(db, config) {
       const ids = db.transaction(() => insertCards(session.id, cards))();
       q.touch.run(nowIso(), session.id);
       refreshAutoTarget(session);
-      const added = ids.map((id, k) => ({ id, ...cards[k] }));
+      const added = ids.map((id, k) => {
+        const { data, ...card } = cards[k];
+        return { id, ...card, ...(data?.known ? { known: data.known } : {}) };
+      });
       const all = activeItems(session.id);
       const warnings = itemWarnings(all.map((i) => ({ ref: i.id, title: i.title, description: i.description })));
       const noteWarnings = itemWarnings(added.map((a) => ({ ref: a.id, title: a.title, description: a.description })), notes).filter((w) =>
@@ -361,12 +411,21 @@ export function createSessionService(db, config) {
       if (merged.link && !isHttpUrl(merged.link)) throw invalid('"link" must be an http(s) URL.');
       const { cards, notes } = cardsFromInput([merged]);
       const c = cards[0];
-      db.prepare('UPDATE items SET title = ?, description = ?, link = ? WHERE id = ?').run(c.title, c.description, c.link, itemId);
+      const ex = exerciseFor(session);
+      const existing = row.data ? JSON.parse(row.data) : {};
+      const data = ex.normalizeItemData ? ex.normalizeItemData(body?.known, existing) : existing;
+      db.prepare('UPDATE items SET title = ?, description = ?, link = ?, data = ? WHERE id = ?').run(
+        c.title,
+        c.description,
+        c.link,
+        Object.keys(data).length ? JSON.stringify(data) : null,
+        itemId,
+      );
       q.touch.run(nowIso(), session.id);
       const warnings = itemWarnings([{ ref: itemId, title: c.title, description: c.description }], notes).filter(
         (w) => w.code !== 'FEW_ITEMS',
       );
-      return { item: { id: itemId, ...c }, warnings };
+      return { item: { id: itemId, ...c, ...(data.known ? { known: data.known } : {}) }, warnings };
     },
 
     removeItem(session, itemId) {

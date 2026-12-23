@@ -10,11 +10,32 @@
 //   results(ctx) -> object
 //   exportCsv(ctx, results) -> string
 //   exportMarkdown(ctx, results) -> string
+//   exportPdf(ctx, results) -> Promise<Buffer>
 //
-// Session, item and participant code must never branch on exercise type.
+// Optional hooks (specs/002-rice-scoring/contracts/exercise-interface.md); services fall back to a
+// default when an exercise leaves one out:
+//
+//   revisable                                  -> answers are replaced, not rejected (default false)
+//   getTask(ctx, participant, key)             -> a specific task with the current answer (GET /me/task)
+//   normalizeSettings(input, existing, { groups, itemCount }) -> settings[<type>]
+//   normalizeItemData(known, existingData)     -> item data (card "known" values)
+//   setupQuestions(session, items)             -> [{ id, question, why, options, answered }]
+//   describeSetup(session, items)              -> extra current_setup lines
+//   describeTarget(settings)                   -> the current_setup line about the per-person target
+//   warningQuestions(warnings)                 -> extra suggested questions for this exercise's warnings
+//   longSessionTarget                          -> generic length-warning threshold (null = exercise warns itself)
+//   resultWarnings(results)                    -> { warnings, suggested_questions } about results
+//   extraExports                               -> { format: { ext, contentType, render(ctx, results) } }
+//   progressLabel                              -> what one answer is called in the UI (default "comparisons")
+//
+// Session, item, voting and results code must never branch on exercise type.
 import pairwise from './pairwise/index.js';
+import rice from './rice/index.js';
 
-const REGISTRY = new Map([[pairwise.type, pairwise]]);
+const REGISTRY = new Map([
+  [pairwise.type, pairwise],
+  [rice.type, rice],
+]);
 
 export function getExercise(type) {
   return REGISTRY.get(type) || null;
