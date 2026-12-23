@@ -1,6 +1,7 @@
 // Creator dashboard, reached through the admin link (/admin#<admin_token>).
 // Uses only the public API, so it can never do more than an agent can (Principle I).
 import { api, h, tokenFromHash, fatal, toast, copy, snippet, warningList, fmtDate } from './api.js';
+import { FACTORS, NAME, riceSetup, knownEditor, knownText } from './rice-ui.js';
 
 const app = document.getElementById('app');
 const token = tokenFromHash();
@@ -8,6 +9,7 @@ let state = null; // GET /admin/session
 let groupTab = null;
 
 const call = (method, path, body) => api(method, path, { token, body });
+const isRice = () => state?.session.exercise_type === 'rice';
 
 async function act(fn, ok) {
   try {
@@ -65,6 +67,7 @@ function itemsView(s) {
         { class: 'grow' },
         h('strong', {}, it.title),
         it.description ? h('div', { class: 'desc' }, it.description) : h('div', { class: 'desc' }, h('em', {}, 'No description')),
+        isRice() && it.known ? h('div', { class: 'small' }, 'Known: ', knownText(it.known)) : null,
       );
       const li = h('li', {}, view);
       if (editable) {
@@ -72,13 +75,14 @@ function itemsView(s) {
           h('button', { class: 'btn small', type: 'button', onclick: () => {
             const t = h('input', { type: 'text', value: it.title, maxlength: '80', 'aria-label': 'Title' });
             const d = h('input', { type: 'text', value: it.description, maxlength: '500', 'aria-label': 'Description', style: 'margin-top:6px' });
-            view.replaceChildren(t, d, h('div', { class: 'row', style: 'margin-top:6px' },
-              h('button', { class: 'btn small primary', type: 'button', onclick: () => act(() => call('PATCH', `/admin/items/${it.id}`, { title: t.value, description: d.value }), 'Saved') }, 'Save'),
+            const kn = isRice() ? knownEditor(it.known, s.settings.rice.effort_unit) : null;
+            view.replaceChildren(t, d, kn ? h('div', { style: 'margin-top:6px' }, h('span', { class: 'hint' }, 'Known values (blank = not known)'), kn.el) : '', h('div', { class: 'row', style: 'margin-top:6px' },
+              h('button', { class: 'btn small primary', type: 'button', onclick: () => act(() => call('PATCH', `/admin/items/${it.id}`, { title: t.value, description: d.value, ...(kn ? { known: kn.read() } : {}) }), 'Saved') }, 'Save'),
               h('button', { class: 'btn small', type: 'button', onclick: load }, 'Cancel')));
             t.focus();
           } }, 'Edit'),
           h('button', { class: 'btn small danger', type: 'button', onclick: () => {
-            if (s.status === 'open' && !confirm(`Remove "${it.title}"? Its comparisons will stop counting.`)) return;
+            if (s.status === 'open' && !confirm(`Remove "${it.title}"? Its answers will stop counting.`)) return;
             act(() => call('DELETE', `/admin/items/${it.id}`), 'Removed');
           } }, 'Remove'),
         );
@@ -111,6 +115,7 @@ function settingsView(s) {
   const deadline = h('input', { type: 'datetime-local', id: 'deadline', value: st.deadline ? new Date(Date.parse(st.deadline) - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '' });
   const share = h('input', { type: 'checkbox', id: 'share', checked: st.results_visibility === 'participants_after_close' });
   const openLink = h('input', { type: 'checkbox', id: 'openlink', checked: s.open_link_enabled });
+  const rice = isRice() ? riceSetup(st.rice, { knownGiven: s.items.some((i) => i.known) }) : null;
   return section(
     'Settings',
     h(
@@ -119,18 +124,26 @@ function settingsView(s) {
         e.preventDefault();
         const settings = {
           groups: groups.value.split(',').map((g) => g.trim()).filter(Boolean),
-          target: target.value ? Number(target.value) : null,
           deadline: deadline.value ? new Date(deadline.value).toISOString() : null,
           results_visibility: share.checked ? 'participants_after_close' : 'admin',
         };
+        if (rice) {
+          settings.rice = rice.read();
+          if (s.items.some((i) => i.known)) delete settings.rice.known_values;
+        } else settings.target = target.value ? Number(target.value) : null;
         act(() => call('PATCH', '/admin/session', { settings, open_link_enabled: openLink.checked }), 'Settings saved');
       } },
       h('div', { class: 'grid-2' },
         h('div', {}, h('label', { for: 'groups' }, 'Groups ', h('span', { class: 'hint' }, '(comma-separated)')), groups),
-        h('div', {}, h('label', { for: 'target' }, 'Comparisons per person'), target)),
-      h('div', { class: 'grid-2' },
-        h('div', {}, h('label', { for: 'deadline' }, 'Deadline'), deadline),
-        h('div', {}, h('label', {}, share, ' Show results to participants after closing'), h('label', {}, openLink, ' Open link enabled'))),
+        rice ? null : h('div', {}, h('label', { for: 'target' }, 'Comparisons per person'), target)),
+      rice ? rice.el : null,
+      h('details', { class: 'more-options', open: !rice },
+        h('summary', {}, 'More options'),
+        h('div', { class: 'stack', style: 'margin-top:10px' },
+          h('div', { class: 'grid-2' },
+            h('div', {}, h('label', { for: 'deadline' }, 'Deadline'), deadline),
+            h('div', {}, h('label', {}, share, ' Show results to participants after closing'), h('label', {}, openLink, ' Open link enabled'))),
+          rice ? rice.moreEl : null)),
       h('div', { class: 'row' }, h('button', { class: 'btn', type: 'submit' }, 'Save settings')),
     ),
   );
@@ -198,7 +211,104 @@ async function download(format) {
   }
 }
 
+const fv = (f, v) => (v === null || v === undefined ? '–' : f === 'confidence' ? `${Math.round(v * 10) / 10}%` : String(Math.round(v * 100) / 100));
+
+/** One factor cell: median, a spread strip (range line, middle-half box, median tick) and the count. */
+function factorCell(f, x, scale) {
+  if (x.source === 'locked') return h('td', { class: 'fcell' }, h('span', { class: 'v' }, fv(f, x.value)), h('span', { class: 'small muted' }, ' locked'));
+  if (!x.count) return h('td', { class: 'fcell' }, x.source === 'overall' ? h('span', { class: 'muted' }, `${fv(f, x.value)} (overall)`) : h('span', { class: 'muted' }, 'none'));
+  const p = (v) => `${Math.max(0, Math.min(100, 100 * scale(v)))}%`;
+  return h(
+    'td',
+    { class: 'fcell', title: `median ${fv(f, x.median)} · middle half ${fv(f, x.q1)}–${fv(f, x.q3)} · range ${fv(f, x.min)}–${fv(f, x.max)} · ${x.count} estimate(s)` },
+    h('span', { class: 'v' }, fv(f, x.value)),
+    h('span', { class: 'small muted' }, ` n=${x.count}`),
+    h('div', { class: `spread${x.contested ? ' contested' : ''}`, 'aria-hidden': 'true' },
+      h('b', { style: `left:${p(x.min)};right:calc(100% - ${p(x.max)})` }),
+      h('span', { style: `left:${p(x.q1)};right:calc(100% - ${p(x.q3)})` }),
+      h('i', { style: `left:calc(${p(x.median)} - 1px)` })),
+  );
+}
+
+function riceScales(rows) {
+  const stepPos = (v) => {
+    const S = [0.25, 0.5, 1, 2, 3];
+    if (v <= S[0]) return 0;
+    for (let i = 1; i < S.length; i++) if (v <= S[i]) return (i - 1 + (v - S[i - 1]) / (S[i] - S[i - 1])) / 4;
+    return 1;
+  };
+  const effs = rows.flatMap((r) => [r.factors.effort.min, r.factors.effort.max]).filter((v) => v > 0);
+  const lo = Math.log(Math.min(...effs, 1));
+  const hi = Math.log(Math.max(...effs, 2));
+  return { reach: stepPos, impact: stepPos, confidence: (v) => (v - 50) / 50, effort: (v) => (hi === lo ? 0.5 : (Math.log(v) - lo) / (hi - lo)) };
+}
+
+function riceTable(rows) {
+  if (!rows.length) return h('p', { class: 'muted' }, 'No estimates from this group yet.');
+  const scale = riceScales(rows);
+  const flags = (r) => [
+    r.flags.needs_estimates ? h('span', { class: 'rice-flag warn' }, 'needs estimates') : null,
+    r.flags.thin ? h('span', { class: 'rice-flag', title: 'Fewer than 3 estimates on a factor' }, 'thin') : null,
+    ...r.flags.contested.map((f) => h('span', { class: 'rice-flag warn' }, `contested: ${NAME[f]}`)),
+  ];
+  return h('div', { class: 'table-wrap' }, h('table', {},
+    h('thead', {}, h('tr', {}, h('th', { class: 'num' }, '#'), h('th', {}, 'Feature'), h('th', { class: 'num' }, 'Score'), FACTORS.map((f) => h('th', {}, NAME[f])))),
+    h('tbody', {}, rows.map((r) => h('tr', {},
+      h('td', { class: 'num' }, r.rank === null ? '–' : `${r.rank}${r.tied ? '=' : ''}`),
+      h('td', {}, r.title, h('div', {}, flags(r))),
+      h('td', { class: 'num' }, r.score === null ? '–' : String(r.score)),
+      FACTORS.map((f) => factorCell(f, r.factors[f], scale[f])),
+    )))));
+}
+
+function riceResultsView(s, results) {
+  const ex = results.exercise;
+  const groups = Object.keys(ex.by_group);
+  const tabs = groups.length
+    ? h('div', { class: 'tabs', role: 'tablist' }, ['Everyone', ...groups].map((g) => h('button', { class: 'btn small', type: 'button', role: 'tab', 'aria-selected': String((groupTab || 'Everyone') === g), onclick: () => {
+        groupTab = g;
+        render();
+      } }, g)))
+    : null;
+  const rows = !groupTab || groupTab === 'Everyone' ? ex.ranking : ex.by_group[groupTab] || [];
+  const notes = ex.notes.length
+    ? h('details', {}, h('summary', {}, `Notes (${ex.notes.length})`), h('ul', { class: 'small' }, ex.notes.map((n) => h('li', {}, h('strong', {}, n.title), `: "${n.note}" (${[n.participant, n.group].filter(Boolean).join(', ')})`))))
+    : null;
+  return section(
+    s.status === 'closed' ? 'Final results' : 'Results so far',
+    h('p', { class: 'small muted' }, `${ex.answers} card answers from ${results.totals.active_participants} people · ${ex.skips} skips. Score = Reach × Impact × Confidence ÷ Effort (${ex.effort_unit}), from each factor's median. Strips: line = range, box = middle half, tick = median.`),
+    ...warningList(results.warnings || []),
+    tabs,
+    groupTab && groupTab !== 'Everyone' ? h('p', { class: 'small muted' }, `${groupTab}'s medians for the factors it estimated; "(overall)" marks factors it did not.`) : null,
+    riceTable(rows),
+    notes,
+    h('div', { class: 'row' },
+      h('button', { class: 'btn', type: 'button', onclick: () => download('pdf') }, 'PDF report (charts)'),
+      ex.contested.length ? h('button', { class: 'btn', type: 'button', onclick: () => download('contested_pdf') }, `Contested report (${ex.contested.length})`) : null,
+      h('button', { class: 'btn', type: 'button', onclick: () => download('json') }, 'Download JSON (everything)'),
+      h('button', { class: 'btn', type: 'button', onclick: () => download('markdown') }, 'Markdown report'),
+      h('button', { class: 'btn', type: 'button', onclick: () => download('csv') }, 'CSV')),
+  );
+}
+
+function copyView(s) {
+  const type = h('select', { id: 'copy-type', 'aria-label': 'Exercise for the new session' }, h('option', { value: 'pairwise', selected: s.exercise_type === 'pairwise' }, 'Pairwise ranking'), h('option', { value: 'rice', selected: s.exercise_type === 'rice' }, 'RICE scoring'));
+  return h('details', { class: 'panel' },
+    h('summary', {}, 'Start a new session from these cards'),
+    h('form', { class: 'row', style: 'margin-top:10px', onsubmit: async (e) => {
+      e.preventDefault();
+      try {
+        const r = await call('POST', '/sessions', { title: `${s.title} (${type.value === 'rice' ? 'RICE' : 'pairwise'})`.slice(0, 120), exercise_type: type.value, copy_cards_from: token });
+        location.assign(`/admin#${r.admin_token}`);
+        location.reload();
+      } catch (err) {
+        toast(err.message);
+      }
+    } }, type, h('button', { class: 'btn', type: 'submit' }, 'Create draft'), h('span', { class: 'hint' }, `Copies the ${s.items.length} current cards into a new private draft with its own admin link.`)));
+}
+
 function resultsView(s, results) {
+  if (s.exercise_type === 'rice') return riceResultsView(s, results);
   const ex = results.exercise;
   const groups = Object.keys(ex.by_group);
   const tabs = groups.length
@@ -265,6 +375,7 @@ function render() {
     linksView(s, state.links, cache.participants),
     itemsView(s),
     settingsView(s),
+    copyView(s),
     h('p', { class: 'small muted' }, `Created ${fmtDate(s.created_at)}. `, h('a', { href: '/connect' }, 'Manage this with your AI agent'), ' using the same admin token.'),
   ];
   app.replaceChildren(...parts.filter(Boolean));

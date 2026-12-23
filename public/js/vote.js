@@ -42,12 +42,13 @@ function message(title, body, ...actions) {
 async function showResults() {
   try {
     const r = await api('GET', '/me/results', { token });
-    const rows = r.ranking.map((x) => h('tr', {}, h('td', { class: 'num' }, `${x.rank}${x.tied ? '=' : ''}`), h('td', {}, x.title), h('td', { class: 'num' }, x.rating)));
+    const rice = me.session.exercise_type === 'rice';
+    const rows = r.ranking.map((x) => h('tr', {}, h('td', { class: 'num' }, x.rank === null ? '-' : `${x.rank}${x.tied ? '=' : ''}`), h('td', {}, x.title), h('td', { class: 'num' }, rice ? (x.score ?? 'needs estimates') : x.rating)));
     app.replaceChildren(
       header(),
       h('h1', {}, `Results: ${r.session.title}`),
       h('p', { class: 'muted' }, `${r.totals.participants} people, ${r.totals.responses} answers.`),
-      h('div', { class: 'panel table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', { class: 'num' }, '#'), h('th', {}, 'Feature'), h('th', { class: 'num' }, 'Rating'))), h('tbody', {}, rows))),
+      h('div', { class: 'panel table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', { class: 'num' }, '#'), h('th', {}, 'Feature'), h('th', { class: 'num' }, rice ? 'RICE score' : 'Rating'))), h('tbody', {}, rows))),
     );
   } catch (e) {
     toast(e.message);
@@ -171,9 +172,13 @@ async function load() {
   if (me.session.status === 'closed') {
     return message(
       'Voting has ended',
-      `Thanks, ${me.name}! You made ${me.progress.answered} picks.`,
+      me.session.exercise_type === 'rice' ? `Thanks, ${me.name}! You scored ${me.progress.answered} card(s).` : `Thanks, ${me.name}! You made ${me.progress.answered} picks.`,
       me.session.results_available ? h('button', { class: 'btn primary', type: 'button', onclick: showResults }, 'See results') : null,
     );
+  }
+  if (me.session.exercise_type === 'rice') {
+    const { start } = await import('./vote-rice.js');
+    return start(app, token, me);
   }
   await loadNext();
 }
