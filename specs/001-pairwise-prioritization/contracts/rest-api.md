@@ -76,3 +76,5 @@ contract test checks that every route registered in `src/api/routes.js` appears 
 
 `/` landing · `/connect` connect-your-agent · `/create` creator · `/admin#<admin>` ·
 `/join#<open>` · `/vote#<participant>`
+
+> Feature 002 (RICE scoring) extends this contract: see [specs/002-rice-scoring/contracts/rest-api.md](../../002-rice-scoring/contracts/rest-api.md).

@@ -35,3 +35,5 @@ type. They check that:
    through `results`.
 4. `results` is deterministic for identical inputs.
 5. Exports are non-empty and include every active item.
+
+> Feature 002 (RICE scoring) extends this contract: see [specs/002-rice-scoring/contracts/exercise-interface.md](../../002-rice-scoring/contracts/exercise-interface.md).

@@ -1,7 +1,7 @@
 # PdMCP
 
-Product-management exercises your AI agent can run for you, over MCP. The first is collaborative
-feature prioritization; collaborative RICE scoring is next.
+Product-management exercises your AI agent can run for you, over MCP: collaborative feature
+prioritization, by pairwise ranking or by RICE scoring.
 
 **Rank features together, two at a time.** Stakeholders across a team repeatedly pick the more
 important of two features. Their choices become a stack ranking with confidence bands, broken
@@ -11,6 +11,12 @@ It's built to be **set up by an AI agent**. A product manager hands their agent 
 spreadsheet or a messy list. The agent turns it into cards, checks duplicates and gaps with the
 PM, publishes the session, shares the links, and later reads back the results and saves them
 where the PM keeps records. PMs without an agent can do the same by hand in the browser.
+
+**Or score them with RICE.** Each person estimates Reach, Impact, Confidence and Effort, or only
+the factors they know (for example, engineering estimates Effort). Numbers you already have are
+filled in, never guessed. Each card's score comes from the median estimates, and you see which
+cards need more estimates and where people disagree. A contested report puts the reasoning of
+high and low estimators side by side.
 
 ## Use it with your agent
 
@@ -41,6 +47,10 @@ Prefer plain HTTP? Everything is a REST API, documented at `/openapi.json`.
    a CSV (agents get a download link, so they save the file instead of copying it). Closed sessions
    are deleted from the hosted service after 30 days, or right away once you confirm the export.
 
+For RICE, setup asks at most three questions (who estimates what, the Effort unit, and which
+values are already known); everything else has a sensible default. Exports add the contested
+report (PDF or Markdown), and the PDF report includes a value-versus-effort chart.
+
 ## Run your own
 
 ```bash
@@ -53,7 +63,8 @@ Or `npm install && npm start` with Node.js 22+. Developing with an AI coding age
 
 ## Status
 
-V1: pairwise prioritization. Next: collaborative RICE scoring. Built spec-first with
+Shipped: pairwise prioritization (001) and collaborative RICE scoring (002). Next: see
+[`docs/backlog.md`](docs/backlog.md). Built spec-first with
 [GitHub Spec Kit](https://github.com/github/spec-kit); specs live in [`specs/`](specs/).
 
 MIT licensed.
