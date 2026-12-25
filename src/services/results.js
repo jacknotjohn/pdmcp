@@ -21,11 +21,19 @@ const slug = (t) =>
     .slice(0, 60);
 
 export function exportFilename(session, format) {
-  return `${slug(session.title) || 'prioritization'}-${session.id}.${EXPORT_FORMATS[format].ext}`;
+  return `${slug(session.title) || 'prioritization'}-${session.id}.${formatsFor(session)[format].ext}`;
 }
 
-function checkFormat(format) {
-  if (!EXPORT_FORMATS[format]) throw new ApiError('INVALID_INPUT', `"format" must be one of ${Object.keys(EXPORT_FORMATS).join(', ')}.`);
+/** Every export format a session offers: the common four plus its exercise's extras. */
+export function formatsFor(session) {
+  const extra = exerciseFor(session).extraExports || {};
+  return { ...EXPORT_FORMATS, ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, { ext: v.ext, contentType: v.contentType }])) };
+}
+
+function checkFormat(session, format) {
+  const formats = formatsFor(session);
+  if (!formats[format]) throw new ApiError('INVALID_INPUT', `"format" must be one of ${Object.keys(formats).join(', ')}.`);
+  return formats[format];
 }
 
 export function createResultsService(db, config) {
@@ -69,7 +77,7 @@ export function createResultsService(db, config) {
         group: p.group_name,
         source: p.source,
         answered: answeredBy.get(p.id) || 0,
-        target: session.settings.target,
+        target: ex.progress(ctx, p).target,
         last_seen_at: p.last_seen_at,
       })),
       exercise: ex.results(ctx),
@@ -83,6 +91,7 @@ export function createResultsService(db, config) {
       })),
       frozen: session.status === 'closed',
     };
+    if (ex.resultWarnings) Object.assign(results, ex.resultWarnings(results));
     return { ctx, ex, results };
   }
 
@@ -107,9 +116,13 @@ export function createResultsService(db, config) {
 
     /** Any export format as bytes or text, ready to send or save. */
     async render(session, format = 'json') {
-      checkFormat(format);
+      const { contentType } = checkFormat(session, format);
       const filename = exportFilename(session, format);
-      const { contentType } = EXPORT_FORMATS[format];
+      const extra = exerciseFor(session).extraExports?.[format];
+      if (extra) {
+        const { ctx, results } = compute(session);
+        return { contentType, filename, body: await extra.render(ctx, results) };
+      }
       if (format === 'pdf') {
         const { ctx, ex, results } = compute(session);
         return { contentType, filename, body: await ex.exportPdf(ctx, results) };
@@ -120,7 +133,7 @@ export function createResultsService(db, config) {
 
     /** A link anyone holding it can download the export from, without the admin token, for 15 minutes. */
     createDownload(session, format, baseUrl) {
-      checkFormat(format);
+      checkFormat(session, format);
       sweep();
       const token = newToken();
       const expiresAt = Date.now() + DOWNLOAD_TTL_MS;
@@ -150,7 +163,7 @@ export function createResultsService(db, config) {
         exported_at: nowIso(),
         note: 'Complete, self-contained record of this session. Store it in your own system; the hosted copy is temporary.',
         session: results.session,
-        items: ctx.allItems.map(({ id, title, description, link, position, created_at, removed_at }) => ({
+        items: ctx.allItems.map(({ id, title, description, link, position, created_at, removed_at, data }) => ({
           id,
           title,
           description,
@@ -158,6 +171,7 @@ export function createResultsService(db, config) {
           position,
           created_at,
           removed_at,
+          ...(data?.known ? { known: data.known } : {}),
         })),
         participants: ctx.participants.map((p) => ({
           id: p.id,

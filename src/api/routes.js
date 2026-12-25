@@ -50,6 +50,7 @@ export const ROUTES = [
   ['post', '/join'],
   ['get', '/me'],
   ['get', '/me/next'],
+  ['get', '/me/task'],
   ['post', '/me/responses'],
   ['post', '/me/comments'],
   ['get', '/me/results'],
@@ -117,6 +118,7 @@ export function apiRouter(services, config) {
   // Participant
   r.get('/me', auth.participant, (req, res) => res.json(services.voting.me(req.participant)));
   r.get('/me/next', auth.participant, (req, res) => res.json(services.voting.next(req.participant)));
+  r.get('/me/task', auth.participant, (req, res) => res.json(services.voting.task(req.participant, req.query.key)));
   r.post('/me/responses', voteLimit, auth.participant, (req, res) => res.status(201).json(services.voting.respond(req.participant, req.body)));
   r.post('/me/comments', voteLimit, auth.participant, (req, res) => res.status(201).json(services.voting.comment(req.participant, req.body)));
   r.get('/me/results', auth.participant, (req, res) =>

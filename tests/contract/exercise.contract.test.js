@@ -8,7 +8,9 @@ import { ApiError } from '../../src/lib/errors.js';
 function fixture(ex) {
   const items = Array.from({ length: 5 }, (_, i) => ({ id: `it${i}`, title: `Item ${i}`, description: 'd', link: null }));
   const participants = [{ id: 'p1', name: 'Ann', group_name: 'Eng' }];
-  const session = { title: 'Contract', settings: { ...ex.defaultSettings(items.length), groups: ['Eng'] } };
+  const groups = ['Eng'];
+  const own = ex.normalizeSettings ? { [ex.type]: ex.normalizeSettings(undefined, null, { groups, itemCount: items.length }) } : {};
+  const session = { title: 'Contract', settings: { ...ex.defaultSettings(items.length), groups, ...own } };
   const responses = [];
   return { session, items, allItems: items, participants, responses, comments: [], rng: createRng(5) };
 }
@@ -62,6 +64,7 @@ for (const ex of listExercises()) {
     const p = ctx.participants[0];
     for (let k = 0; k < 6; k++) {
       const task = ex.nextTask(ctx, p);
+      if (!task) break; // exercises with one task per card run out sooner
       const { task_key, data } = ex.parseResponse(ctx, p, { key: task.key, choice: k % 2 ? 'a' : 'b' });
       ctx.responses.push({ participant_id: p.id, task_key, data, created_at: '' });
     }
@@ -70,7 +73,7 @@ for (const ex of listExercises()) {
     const results = {
       session: { status: 'open', settings: ctx.session.settings, created_at: '2026-01-01T00:00:00.000Z', published_at: null, closed_at: null },
       totals: { items: ctx.items.length, participants: 1, active_participants: 1, responses: ctx.responses.length },
-      participation: [{ participant_id: p.id, name: p.name, group: null, source: 'personal', answered: 6, target: ctx.session.settings.target }],
+      participation: [{ participant_id: p.id, name: p.name, group: null, source: 'personal', answered: ctx.responses.length, target: ctx.session.settings.target }],
       exercise: ex.results(ctx),
       comments: [],
     };

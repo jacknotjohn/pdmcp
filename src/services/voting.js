@@ -65,6 +65,8 @@ export function createVotingService(db, config, sessions) {
           title: session.title,
           status: session.status,
           exercise_type: session.exercise_type,
+          revisable: !!ex.revisable,
+          progress_label: ex.progressLabel || 'comparisons',
           results_available: session.status === 'closed' && session.settings.results_visibility === 'participants_after_close',
         },
         progress: ex.progress(ctx, participant),
@@ -81,6 +83,18 @@ export function createVotingService(db, config, sessions) {
       return { task, progress: ex.progress(ctx, participant), finished_all: task === null };
     },
 
+    /** A specific task with the participant's current answer, for revising (revisable exercises). */
+    task(participant, key) {
+      const session = sessionOf(participant);
+      requireOpen(session);
+      seen(participant);
+      const ctx = loadContext(db, config, session, participant.id);
+      const ex = exerciseFor(session);
+      const task = ex.getTask ? ex.getTask(ctx, participant, String(key ?? '')) : null;
+      if (!task) throw new ApiError('NOT_FOUND', 'No such task for you in this session.');
+      return { task, progress: ex.progress(ctx, participant) };
+    },
+
     respond(participant, body) {
       const session = sessionOf(participant);
       requireOpen(session);
@@ -88,8 +102,13 @@ export function createVotingService(db, config, sessions) {
       const ex = exerciseFor(session);
       const { task_key, data } = ex.parseResponse(ctx, participant, body);
       const now = nowIso();
+      // Revisable exercises (research R4) replace an earlier answer to the same task.
+      const sql = ex.revisable
+        ? `INSERT INTO responses (id, session_id, participant_id, task_key, data, created_at) VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT (participant_id, task_key) DO UPDATE SET data = excluded.data`
+        : 'INSERT INTO responses (id, session_id, participant_id, task_key, data, created_at) VALUES (?, ?, ?, ?, ?, ?)';
       try {
-        db.prepare('INSERT INTO responses (id, session_id, participant_id, task_key, data, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(
+        db.prepare(sql).run(
           newId(),
           session.id,
           participant.id,

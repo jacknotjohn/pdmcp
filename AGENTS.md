@@ -6,9 +6,15 @@ repository, whether you are contributing here or running your own copy.
 ## What this is
 
 A small web service that lets product managers, and especially their AI agents, run
-**collaborative prioritization** with stakeholders. The first exercise is **pairwise ranking**:
-people repeatedly pick the more important of two features, and a Bradley-Terry model turns the
-picks into a ranking (Elo-like ratings with 95% bands, overall and per group).
+**collaborative prioritization** with stakeholders. Two exercises so far:
+
+- **Pairwise ranking** (`pairwise`, default): people repeatedly pick the more important of two
+  features, and a Bradley-Terry model turns the picks into a ranking (Elo-like ratings with 95%
+  bands, overall and per group).
+- **RICE scoring** (`rice`): people estimate Reach, Impact, Confidence and Effort per card (only
+  the factors assigned to their group); the service scores each card from the factor medians,
+  flags cards that need estimates, rest on thin data or are contested, and builds a contested
+  report that puts high and low estimators' notes side by side.
 
 Three ways in, one implementation:
 
@@ -87,7 +93,8 @@ src/
   lib/                tokens, errors (ApiError + codes), seeded rng, csv
   domain/             import parsers, card template, warnings + duplicate detection, limits
   exercises/          registry + one folder per exercise type
-    pairwise/         bradleyTerry.js (MM fit), pairing.js (adaptive pairs), index.js
+    pairwise/         bradleyTerry.js (MM fit), pairing.js (adaptive pairs), index.js, pdf.js
+    rice/             scoring.js (medians, quartiles, contested rules), index.js, pdf.js
   services/           sessions, voting, results/exports, maintenance (the real logic)
   api/                routes.js (ROUTES table), auth.js (bearer tokens), openapi.js
   mcp/server.js       MCP tools + server instructions
@@ -111,19 +118,28 @@ specs/                Spec Kit specs, plans, contracts and tasks per feature
 - Tests must stay deterministic: use `PAIRING_SEED` / `createRng(seed)`, never `Math.random`
   in assertions.
 
-## Adding an exercise type (e.g. collaborative RICE)
+## Adding an exercise type
+
+`rice` is the worked example of everything below.
 
 1. Create `src/exercises/<type>/index.js` implementing the interface in
    `src/exercises/index.js` (see `specs/001-pairwise-prioritization/contracts/exercise-interface.md`):
    `defaultSettings`, `settingsWarnings`, `nextTask`, `parseResponse`, `progress`, `results`,
    `exportCsv`, `exportMarkdown`, `exportPdf`.
-2. Store answers through the generic `responses` table: `task_key` is unique per participant
+2. Use the optional hooks (`specs/002-rice-scoring/contracts/exercise-interface.md`, listed in
+   `src/exercises/index.js`) for anything beyond that: your own settings block
+   (`normalizeSettings`, stored as `settings.<type>`), per-card data (`normalizeItemData`, stored
+   in `items.data`), structured `setupQuestions` and `describeSetup` lines, `revisable` answers
+   with `getTask`, `resultWarnings`, and `extraExports`. The services call the hooks when present
+   and fall back to defaults otherwise.
+3. Store answers through the generic `responses` table: `task_key` is unique per participant
    (for RICE, the item id), and `data` is your JSON payload.
-3. Register it in `src/exercises/index.js`. `tests/contract/exercise.contract.test.js` runs
+4. Register it in `src/exercises/index.js`. `tests/contract/exercise.contract.test.js` runs
    against every registered type automatically. Make it pass.
-4. Teach `public/js/vote.js` to render your task `type`, and add any settings to the OpenAPI
-   document and the MCP `create_session` schema.
-5. Do not branch on exercise type in session, item or participant code.
+5. Give the vote page a screen for your tasks (`public/js/vote.js` loads `vote-rice.js` for
+   RICE), and add your settings to the OpenAPI document and the MCP schemas and instructions.
+6. Do not branch on exercise type in session, item, participant, voting or results code: add a
+   hook instead. Pages may branch, since they render exercise-specific screens.
 
 ## Working on this repo with Spec Kit
 

@@ -34,3 +34,5 @@ Server instructions (sent on initialize):
 | `delete_session` | `admin_token` | DELETE /admin/session |
 
 Descriptions of `create_session` and `publish_session` restate the confirm-with-your-PM rule.
+
+> Feature 002 (RICE scoring) extends this contract: see [specs/002-rice-scoring/contracts/mcp-tools.md](../../002-rice-scoring/contracts/mcp-tools.md).

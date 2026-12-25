@@ -37,14 +37,24 @@
       <form id="settings" class="panel">
         <h2>Settings</h2>
         <div class="field"><label for="title">Session title</label><input type="text" id="title" maxlength="120" required placeholder="e.g. Q3 roadmap candidates" /></div>
-        <div class="grid-2" style="margin-top:14px">
-          <div><label for="groups">Groups <span class="hint">(optional, comma-separated)</span></label><input type="text" id="groups" placeholder="Engineering, Sales, Design" /></div>
-          <div><label for="target">Comparisons per person <span class="hint">(blank = default)</span></label><input type="number" id="target" min="1" max="1000" /></div>
-        </div>
-        <div class="grid-2" style="margin-top:14px">
-          <div><label for="deadline">Deadline <span class="hint">(optional)</span></label><input type="datetime-local" id="deadline" /></div>
-          <div><label><input type="checkbox" id="share" /> Show results to participants after closing</label></div>
-        </div>
+        <fieldset class="field exercise-pick">
+          <legend>Exercise</legend>
+          <div class="rice-options">
+            <label class="rice-option"><input type="radio" name="exercise" value="pairwise" checked /><span><strong>Pairwise ranking</strong><span class="hint" style="display:block">People pick the more important of two cards. Quick, no numbers needed.</span></span></label>
+            <label class="rice-option"><input type="radio" name="exercise" value="rice" /><span><strong>RICE scoring</strong><span class="hint" style="display:block">People estimate Reach, Impact, Confidence and Effort; scores come from the medians, and you see where people disagree.</span></span></label>
+          </div>
+        </fieldset>
+        <div class="field"><label for="groups">Groups <span class="hint">(optional, comma-separated)</span></label><input type="text" id="groups" placeholder="Engineering, Sales, Design" /></div>
+        <div id="rice-setup" class="field hidden"></div>
+        <details class="field more-options">
+          <summary>More options</summary>
+          <div class="stack" style="margin-top:10px">
+            <div id="target-field"><label for="target">Comparisons per person <span class="hint">(blank = default)</span></label><input type="number" id="target" min="1" max="1000" /></div>
+            <div><label for="deadline">Deadline <span class="hint">(optional)</span></label><input type="datetime-local" id="deadline" /></div>
+            <div><label><input type="checkbox" id="share" /> Show results to participants after closing</label></div>
+            <div id="rice-more" class="hidden"></div>
+          </div>
+        </details>
         <p class="error-box" id="create-error" role="alert"></p>
         <div class="row"><button class="btn primary" type="submit">Create draft</button><span class="hint">Nobody can vote until you publish it.</span></div>
       </form>

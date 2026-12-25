@@ -63,6 +63,8 @@ const MIGRATIONS = [
   );
   CREATE INDEX comments_session ON item_comments(session_id);
   `,
+  // 2 (feature 002): per-card exercise data, e.g. RICE known values. JSON or NULL.
+  `ALTER TABLE items ADD COLUMN data TEXT;`,
 ];
 
 // The file name predates the PdMCP name; kept so existing deployments find their data.

@@ -250,3 +250,44 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   box-shadow: var(--shadow);
 }
 footer.site { margin-top: 48px; color: var(--muted); font-size: 0.875rem; }
+
+/* RICE scoring screen */
+.rice-cards { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 14px; }
+.rice-chip { min-width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font: inherit; font-size: 0.85rem; cursor: pointer; color: var(--muted); }
+.rice-chip.done { background: var(--accent-soft); color: var(--text); border-color: var(--accent-soft); }
+.rice-chip.current { border-color: var(--accent); color: var(--text); font-weight: 700; box-shadow: 0 0 0 1px var(--accent) inset; }
+.rice-card { padding: 16px 18px; gap: 4px; }
+.rice-card-head { display: flex; justify-content: space-between; align-items: center; }
+.rice-known { margin: 6px 0 0; }
+.rice-form { margin-top: 14px; }
+.rice-factor { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; background: var(--surface); }
+.rice-factor legend { font-weight: 700; padding: 0 4px; }
+.rice-options { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.rice-option { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; min-height: 44px; }
+.rice-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.rice-option.dk { color: var(--muted); }
+.rice-number { display: flex; align-items: center; gap: 8px; }
+.rice-number input { max-width: 140px; }
+.rice-dk { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; }
+.rice-err:empty { display: none; }
+.rice-err { margin: 6px 0 0; }
+.rice-flag { display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); margin: 2px 4px 0 0; }
+.rice-flag.warn { background: var(--warn-bg); }
+.spread { position: relative; height: 12px; min-width: 70px; }
+.spread::before { content: ''; position: absolute; left: 0; right: 0; top: 5px; height: 2px; background: var(--surface-2); }
+.spread > b { position: absolute; top: 5px; height: 2px; background: var(--accent); }
+.spread > span { position: absolute; top: 1px; height: 10px; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 3px; }
+.spread > i { position: absolute; top: -1px; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; }
+.spread.contested > b, .spread.contested > i { background: var(--danger); }
+.spread.contested > span { border-color: var(--danger); background: var(--warn-bg); }
+.fcell { white-space: nowrap; }
+.fcell .v { font-variant-numeric: tabular-nums; font-weight: 600; }
+.exercise-pick, .more-options { border: none; padding: 0; margin-top: 14px; }
+.exercise-pick legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.more-options summary { cursor: pointer; font-weight: 600; }
+.rice-option span strong { display: block; }
+.known-editor { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.known-field { display: grid; gap: 2px; }
+.known-field label { margin: 0; }
+.known-field select, .known-field input { min-height: 34px; padding: 4px 6px; }
+.rice-help { margin: -2px 0 8px; }

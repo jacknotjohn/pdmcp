@@ -127,9 +127,9 @@ export function itemWarnings(items, notes = []) {
 }
 
 /** Warnings about session settings, audience and timing. */
-export function sessionWarnings({ settings, itemCount, participantCount, status, openLinkEnabled }) {
+export function sessionWarnings({ settings, itemCount, participantCount, status, openLinkEnabled, longSessionTarget = SOFT.longSessionTarget }) {
   const out = [];
-  if (settings.target > SOFT.longSessionTarget) {
+  if (longSessionTarget !== null && settings.target > longSessionTarget) {
     out.push(
       w(
         'LONG_SESSION',
@@ -166,7 +166,7 @@ export function sessionWarnings({ settings, itemCount, participantCount, status,
  * Questions an agent can relay to its PM, derived from warnings plus standing checks. Only asks
  * about what is still undecided; what is decided is listed in current_setup for the PM to check.
  */
-export function suggestedQuestions(warnings, { status, hasParticipants, settings } = {}) {
+export function suggestedQuestions(warnings, { status, hasParticipants, settings, standing = true } = {}) {
   const qs = [];
   const has = (c) => warnings.find((x) => x.code === c);
   const dup = warnings.filter((x) => x.code === 'DUPLICATE_LIKELY');
@@ -175,7 +175,7 @@ export function suggestedQuestions(warnings, { status, hasParticipants, settings
   if (has('TITLE_TRUNCATED')) qs.push('A few titles were too long. What short names would your team recognize for them?');
   if (has('LONG_SESSION')) qs.push(`${has('LONG_SESSION').suggestion} Is the longer session intentional?`);
   if (has('MANY_ITEMS')) qs.push('Should we narrow the list before asking people to compare everything?');
-  if (status === 'draft' || status === undefined) {
+  if (standing && (status === 'draft' || status === undefined)) {
     if (has('NO_GROUPS')) qs.push('Do you want to compare groups (for example Engineering, Sales, Design), or is one combined ranking enough?');
     if (!hasParticipants) qs.push('Who should vote? Should I create personal links for named people, use one open link, or both?');
     if (!settings || (!settings.deadline && !settings.deadline_chosen)) qs.push('Should voting close automatically at a deadline, or will you close it yourself?');
